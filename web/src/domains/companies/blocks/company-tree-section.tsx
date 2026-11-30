@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 
 import { SectionCard } from "@/blocks/section-card";
 import { SourceCitation } from "@/blocks/source-citation";
+import { TreeBranchIcon } from "@/components/icon";
 import { Pagination } from "@/components/pagination";
 import { SearchInput } from "@/components/search-input";
 import { foldDiacritics } from "@/lib/fold-diacritics";
@@ -34,17 +35,6 @@ type TreeRow = {
 };
 
 /**
- * Guide prefix for a row at `depth`, matching the design's tree: one
- * `│` channel per ancestor level, then the `└──` branch for
- * this one. Rendered as monospaced preformatted text so the columns line up by
- * character, independent of the proportional font used for entity names.
- */
-function guidePrefix(depth: number): string {
-  if (depth === 0) return "";
-  return "   │  ".repeat(depth - 1) + "└── ";
-}
-
-/**
  * Subsidiary rows matching `query` on name or jurisdiction. Diacritics are
  * folded on both sides, as the site search does: 751 subsidiary names carry
  * them, and a filter that made "Farmaceutica" miss "Farmacéutica" would be
@@ -62,27 +52,24 @@ function filterRows(rows: TreeRow[], query: string): TreeRow[] {
 
 function TreeLines({ rows }: { rows: TreeRow[] }) {
   return (
-    <div className="type-display font-medium text-name">
+    <div className="text-value text-foreground">
       <ul className="list-none m-0 p-0">
         {rows.map((row, i) => (
           <li
             key={`${row.name}-${i}`}
-            className="grid grid-cols-[minmax(0,1fr)_auto] gap-4 py-0.5 hover:bg-overlay"
+            className="grid grid-cols-[minmax(0,1fr)_auto] gap-4 px-2 py-0.5 hover:bg-overlay"
           >
-            {/* Guides are a fixed-width prefix that does not shrink, so a name
-                long enough to wrap flows under itself rather than under the
-                guide column. Raw font-mono on purpose: box-drawing glyphs, not
-                a text role. */}
+            {/* The branch does not shrink, so a long name wraps under itself. */}
             <span className="flex min-w-0 items-start">
-              <span
-                aria-hidden
-                className="shrink-0 whitespace-pre font-mono font-normal tracking-normal text-muted"
-              >
-                {guidePrefix(row.depth)}
-              </span>
-              <span className="min-w-0">{row.name}</span>
+              {row.depth > 0 ? (
+                <TreeBranchIcon
+                  className="mr-2 h-4 w-6 shrink-0 text-muted"
+                  style={{ marginLeft: `${(row.depth - 1) * 1.5}rem` }}
+                />
+              ) : null}
+              <span className="min-w-0 type-display">{row.name}</span>
             </span>
-            <span className="type-label-sm font-normal tracking-widest whitespace-nowrap">
+            <span className="type-caption whitespace-nowrap">
               {row.jurisdiction ?? ""}
             </span>
           </li>
@@ -92,24 +79,9 @@ function TreeLines({ rows }: { rows: TreeRow[] }) {
   );
 }
 
-/**
- * The span of filing dates a tree draws on.
- *
- * A single-registrant company has exactly one distinct `asOf`, because its rows
- * all come from one document. A company with several registrants can be built
- * from filings made on different days, so the section reports a range rather
- * than claiming a date it does not have.
- */
-function filingRange(relationships: CurrentCorporateRelationship[]) {
-  // ISO-8601 dates sort lexicographically, which is why these are plain strings
-  // throughout the domain model.
-  const dates = relationships
-    .map((relationship) => relationship.asOf)
-    .filter(Boolean)
-    .sort();
-  const earliest = dates[0];
-  const latest = dates[dates.length - 1];
-  return { earliest, latest, spansFilings: Boolean(earliest && latest && earliest !== latest) };
+/** "1 subsidiary", "297 subsidiaries". */
+function plural(count: number, one: string, many: string): string {
+  return `${count.toLocaleString("en-US")} ${count === 1 ? one : many}`;
 }
 
 /**
@@ -118,8 +90,7 @@ function filingRange(relationships: CurrentCorporateRelationship[]) {
  * Rows from one registrant share one filing, so a single-registrant company has
  * exactly one document here. A company with several registrants unions each
  * registrant's most recent filing, so the section can be built from two exhibits
- * — and citing only the first left the footer disagreeing with the subtitle's
- * filing range.
+ * — and citing only the first left one of them, and its filing date, uncited.
  */
 function distinctDocuments(relationships: CurrentCorporateRelationship[]) {
   const byUrl = new Map<
@@ -214,7 +185,7 @@ export function CompanyTreeSection({ company }: CompanyTreeSectionProps) {
         id="tree"
         title="Corporate Tree"
         subtitle="No disclosed subsidiaries"
-        info="Subsidiaries disclosed in Exhibit 21 of a 10-K, or Exhibit 8 of a 20-F. Only companies that have filed one of those since the corporate-structure processor's coverage window have a tree."
+        info="Subsidiaries come from Exhibit 21 of a 10-K or Exhibit 8 of a 20-F."
       >
         <p className="type-body m-0">
           No subsidiary disclosure is available for this company. A corporate
@@ -224,8 +195,6 @@ export function CompanyTreeSection({ company }: CompanyTreeSectionProps) {
       </SectionCard>
     );
   }
-
-  const { earliest, latest, spansFilings } = filingRange(relationships);
 
   // The registrant is the tree's root, not a subsidiary: it stays at the top
   // whatever the filter says, and only the rows beneath it are searched.
@@ -272,22 +241,12 @@ export function CompanyTreeSection({ company }: CompanyTreeSectionProps) {
     <SectionCard
       id="tree"
       title="Corporate Tree"
-      subtitle={
-        // "filed on" names the kind of date: an Exhibit 21 reaches EDGAR
-        // months after the fiscal period it describes, so a bare date reads as
-        // whichever the reader assumes. The range branch says "filings from"
-        // rather than gluing the endpoints together with "and" — a company with
-        // more than two registrants has dates between them. The no-date branch
-        // cannot arise from current data (the build fails on a null `asOf`), but
-        // the subtitle degrades to the count rather than render "filed on
-        // undefined" if it is ever fed a relationship without one.
-        !earliest
-          ? `${rows.length} entities`
-          : spansFilings
-            ? `${rows.length} entities · filings from ${earliest} to ${latest}`
-            : `${rows.length} entities · filed on ${earliest}`
-      }
-      info="Subsidiaries disclosed in Exhibit 21 of a 10-K, or Exhibit 8 of a 20-F, taken from this company's most recent such filing. The jurisdiction of incorporation is shown as disclosed, and is not normalized."
+      // The count only. The filing date is in the source line at the foot of
+      // the card, one per document, and saying it twice put the same metadata
+      // at both ends of the section. Subsidiaries, not entities, so it matches
+      // the Overview's count: the registrant heads the tree but is not one.
+      subtitle={plural(subsidiaryCount, "subsidiary", "subsidiaries")}
+      info="Subsidiaries listed in this company's most recent Exhibit 21 (10-K) or Exhibit 8 (20-F) in our data, as of the filing date shown. Subsidiary names and jurisdictions are reproduced as filed."
       source={<TreeSources company={company} relationships={relationships} />}
       expanded={
         <div className="max-w-3xl mx-auto">
@@ -306,8 +265,8 @@ export function CompanyTreeSection({ company }: CompanyTreeSectionProps) {
           ) : null}
           <TreeLines rows={[registrant, ...filtered]} />
           {noMatches}
-          <p className="mt-8 type-caption leading-relaxed">
-            <span className="type-source-kicker">
+          <p className="mt-4 type-caption">
+            <span className="type-label mr-2">
               Source.
             </span>
             <TreeSources company={company} relationships={relationships} />
@@ -320,12 +279,13 @@ export function CompanyTreeSection({ company }: CompanyTreeSectionProps) {
       {noMatches}
       {totalPages > 1 || filtering ? (
         // Wraps so the pager drops to its own line on a phone: the count and a
-        // six-page list side by side are wider than the card there.
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
-          <p className="type-label-sm m-0">
+        // six-page list side by side are wider than the card there. The count
+        // shows only while filtering; otherwise the subtitle already says it.
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-4">
+          <p className="type-caption m-0">
             {filtering
               ? `${filtered.length} of ${subsidiaryCount} subsidiaries`
-              : `${subsidiaryCount} subsidiaries`}
+              : null}
           </p>
           {totalPages > 1 ? (
             <Pagination

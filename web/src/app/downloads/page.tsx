@@ -32,7 +32,7 @@ const DATASETS = [
   {
     name: "Commercial debt",
     description:
-      "Loan and bond obligations extracted from SEC 8-K material-event filings. Amounts as reported, not converted between currencies.",
+      "Loan and bond obligations extracted from SEC 8-K and 6-K filings. Amounts as reported, not converted between currencies.",
     size: "62 MB",
     rows: "340K",
     updated: "Jul 6, 2026",
@@ -72,9 +72,7 @@ export default function DownloadsPage() {
         {/** HEADER */}
         <Article.Header accentBar>
           <Article.Header.Eyebrow>Downloads</Article.Header.Eyebrow>
-          <Article.Header.Title>
-            Every reconciliation, in a box.
-          </Article.Header.Title>
+          <Article.Header.Title>Download the data behind FTM2J</Article.Header.Title>
           <Article.Header.Lead>
             Access every FTM2J dataset as flat files. Refreshed each Monday and
             distributed under an open license, so you can trace ownership

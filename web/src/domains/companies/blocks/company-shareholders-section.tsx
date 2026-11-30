@@ -121,19 +121,19 @@ function ShareholderRow({
       <Table.Cell
         primary={
           // Names are the display voice; the rest of the table is data.
-          <span className={cn("type-display text-name")}>
+          <span className={cn("type-display")}>
             {holding.investor.name ?? "Unnamed holder"}
           </span>
         }
         secondary={holding.investorType}
       />
       <Table.Cell>
-        <span className="type-label-sm">
+        <span className="type-caption">
           {holding.investorCountry ?? "—"}
         </span>
       </Table.Cell>
       <Table.Cell>
-        <span className="type-label-sm">
+        <span className="type-caption">
           {holding.securityType || "—"}
         </span>
       </Table.Cell>
@@ -142,36 +142,46 @@ function ShareholderRow({
           // Per-row click-through to the filing the holding was extracted from.
           // Holders draw on many filings, so the row is where the citation
           // belongs.
-          source ? (
-            <a
-              href={source.url}
-              title={`${source.name} — ${source.url}`}
-              target="_blank"
-              rel="noreferrer"
-              className="underline hover:text-foreground"
-            >
-              {holding.asOf}
-            </a>
-          ) : (
-            holding.asOf
-          )
+          <span className="type-figure">
+            {source ? (
+              <a
+                href={source.url}
+                title={`${source.name} — ${source.url}`}
+                target="_blank"
+                rel="noreferrer"
+                className="underline hover:text-foreground"
+              >
+                {holding.asOf}
+              </a>
+            ) : (
+              holding.asOf
+            )}
+          </span>
         }
         secondary={source?.name}
       />
       <Table.Cell
         align="right"
         primary={
-          holding.sharesOwned === null
-            ? "Not reported"
-            : holding.sharesOwned.toLocaleString()
+          holding.sharesOwned === null ? (
+            "Not reported"
+          ) : (
+            <span className="type-figure">
+              {holding.sharesOwned.toLocaleString()}
+            </span>
+          )
         }
       />
       <Table.Cell
         align="right"
         primary={
-          holding.marketValueUsd === null
-            ? "Not reported"
-            : formatAmountShort(holding.marketValueUsd, "USD")
+          holding.marketValueUsd === null ? (
+            "Not reported"
+          ) : (
+            <span className="type-figure">
+              {formatAmountShort(holding.marketValueUsd, "USD")}
+            </span>
+          )
         }
       />
     </Table.Row>
@@ -232,10 +242,16 @@ function ShareholdersTable({
           placeholder="Search holders by name, type, or country…"
         />
       </Table.Toolbar>
-      <Table>
+      {/* Widths are set here so sorting cannot reflow the columns (see
+          `Table`); Holder takes the rest. The # column fits five digits, as a
+          mega-cap runs to thousands of holdings. The fixed columns add up to
+          672px, so the minimum (896px) is what leaves Holder its 224px: at
+          `min-w-2xl` it got nothing on a phone and broke one letter a line.
+          Below that the table scrolls sideways instead. */}
+      <Table className={cn("min-w-4xl")}>
         <Table.Head>
           <tr>
-            <Table.HeaderCell className="w-10">#</Table.HeaderCell>
+            <Table.HeaderCell className={cn("w-16")}>#</Table.HeaderCell>
             <Table.HeaderCell
               sortable
               sortDirection={sort.key === "holder" ? sort.direction : null}
@@ -244,6 +260,7 @@ function ShareholdersTable({
               Holder
             </Table.HeaderCell>
             <Table.HeaderCell
+              className={cn("w-32")}
               sortable
               sortDirection={sort.key === "country" ? sort.direction : null}
               onSort={() => toggleSort("country")}
@@ -251,6 +268,7 @@ function ShareholdersTable({
               Country
             </Table.HeaderCell>
             <Table.HeaderCell
+              className={cn("w-24")}
               sortable
               sortDirection={sort.key === "security" ? sort.direction : null}
               onSort={() => toggleSort("security")}
@@ -258,6 +276,7 @@ function ShareholdersTable({
               Security
             </Table.HeaderCell>
             <Table.HeaderCell
+              className={cn("w-36")}
               sortable
               sortDirection={sort.key === "reported" ? sort.direction : null}
               onSort={() => toggleSort("reported")}
@@ -265,6 +284,10 @@ function ShareholdersTable({
               Reported
             </Table.HeaderCell>
             <Table.HeaderCell
+              // 128px, not 112: in a monospace figure font the largest share
+              // counts (Vanguard's 1.4B in Apple) all but fill 112px, and a
+              // longer one would wrap mid-number.
+              className={cn("w-32")}
               align="right"
               sortable
               sortDirection={sort.key === "shares" ? sort.direction : null}
@@ -273,6 +296,7 @@ function ShareholdersTable({
               Shares
             </Table.HeaderCell>
             <Table.HeaderCell
+              className={cn("w-28")}
               align="right"
               sortable
               sortDirection={sort.key === "value" ? sort.direction : null}
@@ -311,22 +335,23 @@ function ShareholdersTable({
 }
 
 const INFO_COPY =
-  "Institutional holdings in this company, one row per disclosed holding, each linking to the filing it was extracted from. Institutional holdings come from SEC Form 13-F. Coverage is limited to holdings whose issuer resolves to a known company, and only managers that exercise investment discretion over $100 million or more have to file Form 13-F.";
+  "Holdings in this company, one row per disclosed holding. Institutional holdings come from SEC Form 13-F. Only investment managers with at least $100 million in U.S.-listed securities must file a 13-F, so smaller holders don't appear. A holding appears only when its security's CUSIP can be matched to this company.";
 
 /**
- * The count line under the section title: how many disclosed holdings, and the
- * report date they were disclosed as of. This counts holdings, not distinct
- * holders — share classes are not collapsed, so one investor holding two
- * classes is two rows. The date is the latest across holdings; today's data
- * reports a single quarter-end, but a mix would show the most recent.
+ * The count line under the section title: how many holdings (table rows), and
+ * the report date they were disclosed as of. This counts holdings, not
+ * distinct holders or filings. A 13-F often reports one stock on several
+ * lines -- split across the funds or sub-managers that hold it, or across
+ * share classes -- and each line is its own row, so this can exceed the filing
+ * count on the source line. The date is the latest across holdings; today's
+ * data reports a single quarter-end, but a mix would show the most recent.
  */
 function subtitle(holdings: CurrentShareholder[]): string {
   const latest = holdings.reduce(
     (newest, holding) => (holding.asOf > newest ? holding.asOf : newest),
     "",
   );
-  const count = `${holdings.length} disclosed holding${holdings.length === 1 ? "" : "s"
-    }`;
+  const count = `${holdings.length.toLocaleString("en-US")} holding${holdings.length === 1 ? "" : "s"}`;
   return latest ? `${count} · reported ${latest}` : count;
 }
 
@@ -392,7 +417,9 @@ export function CompanyShareholdersSection({
     );
   }
 
-  const documents = new Set(
+  // Distinct filings, not holdings: one filing can contribute several rows
+  // (see `subtitle`), so the two counts are labelled differently.
+  const filings = new Set(
     holdings.map((holding) => holding.sources[0]?.url).filter(Boolean),
   ).size;
 
@@ -404,7 +431,7 @@ export function CompanyShareholdersSection({
       info={INFO_COPY}
       source={
         <>
-          {documents} disclosure{documents === 1 ? "" : "s"}
+          {filings.toLocaleString("en-US")} filing{filings === 1 ? "" : "s"}
           {retrievedLabel(holdings)}.
         </>
       }

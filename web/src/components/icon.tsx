@@ -106,28 +106,6 @@ export function InstagramIcon(props: SVGProps<SVGSVGElement>) {
 }
 
 /**
- * An SVG icon of a lowercase "i" enclosed in a circle.
- */
-export function InfoIcon(props: SVGProps<SVGSVGElement>) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-      {...props}
-    >
-      <circle cx="12" cy="12" r="10" />
-      <line x1="12" y1="11" x2="12" y2="16" />
-      <line x1="12" y1="8" x2="12" y2="8" />
-    </svg>
-  );
-}
-
-/**
  * An SVG icon of a control panel — three horizontal sliders with knobs at
  * varying positions.
  */
@@ -184,6 +162,25 @@ export function YouTubeIcon(props: SVGProps<SVGSVGElement>) {
       {...props}
     >
       <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
+    </svg>
+  );
+}
+
+/**
+ * The branch joining a subsidiary to its parent in the corporate tree.
+ * Half-pixel coordinates keep both strokes crisp at the native 24x16.
+ */
+export function TreeBranchIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg
+      viewBox="0 0 24 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1}
+      aria-hidden
+      {...props}
+    >
+      <path d="M4.5 0v8.5H24" />
     </svg>
   );
 }

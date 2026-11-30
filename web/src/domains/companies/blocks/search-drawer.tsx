@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { useParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import { useEffect, useRef, useState, useTransition } from "react";
 
 import { Drawer } from "@/components/drawer";
 import { Pagination } from "@/components/pagination";
@@ -51,7 +50,7 @@ function InspectorHandle({ className, ...props }: InspectorHandleProps) {
       type="button"
       {...props}
       className={cn(
-        "hidden md:flex items-center justify-center w-6 h-20 rounded-r-md",
+        "hidden md:flex items-center justify-center w-6 h-20 rounded-r-card",
         "bg-primary text-primary-foreground shadow-md cursor-pointer",
         "hover:brightness-110 hover:shadow-lg transition-all duration-200",
         "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground",
@@ -68,6 +67,9 @@ type PanelBodyProps = {
   loadingMessage?: string;
   data: CompanySearchHookReturn;
   activeCompanyId?: string;
+  /** The company whose page is loading, if any. */
+  pendingCompanyId?: string | null;
+  onSelect: (permId: string, name: string) => void;
 };
 
 function PanelBody({
@@ -75,12 +77,14 @@ function PanelBody({
   loadingMessage,
   data,
   activeCompanyId,
+  pendingCompanyId,
+  onSelect,
 }: PanelBodyProps) {
   const {
     results,
     totalPages,
     currentPage,
-    pageSize,
+    resultsOffset,
     isLoading,
     onPageChange,
   } = data;
@@ -97,7 +101,9 @@ function PanelBody({
     return <p className="px-4 py-3 type-caption">{emptyMessage}</p>;
   }
 
-  const startIndex = (currentPage - 1) * pageSize;
+  // Numbered from the rows actually on screen, not the page just requested:
+  // the All tab keeps the previous page's rows until the next page loads.
+  const startIndex = resultsOffset;
   const start = startIndex + 1;
   const end = startIndex + results.length;
   const rangeText = start === end ? `${start}` : `${start}-${end}`;
@@ -106,11 +112,11 @@ function PanelBody({
   return (
     <div className="flex flex-col">
       <div className="flex items-baseline justify-between gap-2 px-3 py-2 border-b border-muted/25">
-        <span className="type-label tracking-label-wide text-foreground">
+        <span className="type-label text-foreground">
           Results
         </span>
         <span
-          className="type-caption"
+          className="type-caption type-figure"
           title={`Viewing ${rangeText} of ${data.totalCount} ${noun}`}
         >
           {data.totalCount}
@@ -131,6 +137,8 @@ function PanelBody({
           permIdSegments={company.permIdSegments}
           matchHint={company.matchHint}
           active={company.permId === activeCompanyId}
+          pending={company.permId === pendingCompanyId}
+          onSelect={onSelect}
         />
       ))}
       {totalPages > 1 && (
@@ -308,6 +316,42 @@ export function CompanySearchDrawer({ activeRank }: CompanySearchDrawerProps) {
   const params = useParams<{ id?: string }>();
   const activeCompanyId = params?.id;
 
+  // A company page's payload can run to megabytes (#64), so picking a row can
+  // take seconds. The navigation runs in a transition, so `isPending` holds
+  // until the new page is on screen; the row shows a spinner meanwhile. One
+  // pending id for the whole rail: picking a second row while the first loads
+  // moves the cue to it, rather than leaving two rows spinning.
+  const router = useRouter();
+  const [isNavigating, startNavigation] = useTransition();
+  const [target, setTarget] = useState<{ id: string; name: string } | null>(
+    null,
+  );
+  const pendingCompanyId = isNavigating ? (target?.id ?? null) : null;
+  const pendingCompanyName = isNavigating ? (target?.name ?? null) : null;
+  const selectCompany = (permId: string, name: string) => {
+    if (permId === activeCompanyId) {
+      // The phone sheet closes either way, since picking the company on
+      // screen changes no route and would leave the sheet up with no visible
+      // way past it.
+      setMobileInspectorOpen(false);
+      // Already open and nothing loading: no request.
+      if (!isNavigating) return;
+      // Back to the open company while another loads: the reader has changed
+      // their mind, so the other load must not land a few seconds later.
+      // Navigating to this page supersedes it (Next discards a navigation a
+      // newer one replaces), and a same-URL push adds no history entry.
+      setTarget(null);
+      startNavigation(() => router.push(`/companies/${permId}`));
+      return;
+    }
+    // Already loading: a repeat click would only start the same fetch again.
+    if (permId === pendingCompanyId) return;
+    setTarget({ id: permId, name });
+    // The sheet is left open until the route changes (the effect below), so a
+    // phone reader sees the spinner too rather than a page that has not moved.
+    startNavigation(() => router.push(`/companies/${permId}`));
+  };
+
   // Follow the selected company: when the reader lands on a page with no
   // query typed, show the browse page that holds it. A typed query is the
   // reader's own view of the list and is left alone.
@@ -327,6 +371,11 @@ export function CompanySearchDrawer({ activeRank }: CompanySearchDrawerProps) {
   const allData = useAllCompaniesSearch();
   const recentData = useRecentCompaniesSearch();
   const savedData = useSavedCompaniesSearch();
+  // Whether each stored list has anything in it, so an empty filtered tab can
+  // tell "nothing matched" apart from "nothing here yet".
+  const hasRecent = useCompaniesStore((s) => s.recentlyViewed.length > 0);
+  const hasSaved = useCompaniesStore((s) => s.bookmarked.length > 0);
+  const hasQuery = searchQuery.trim() !== "";
 
   return (
     <Drawer
@@ -362,9 +411,9 @@ export function CompanySearchDrawer({ activeRank }: CompanySearchDrawerProps) {
           />
         </>
       ) : null}
-      <Drawer.Header>
+      <Drawer.Header className={cn("px-3")}>
         <div className="flex items-center gap-2">
-          <h2 className="inline-flex items-center gap-1.5 type-label-sm tracking-label-wide text-foreground">
+          <h2 className="inline-flex items-center gap-1.5 type-label text-foreground">
             <Search className="size-3.5" /> Company Search
           </h2>
           {/* A question-mark glyph beside the title, as the design has it. A
@@ -387,18 +436,10 @@ export function CompanySearchDrawer({ activeRank }: CompanySearchDrawerProps) {
               }
             />
             <Popover.Content title="Using company search">
-              <div className={cn("flex flex-col gap-2 text-xs")}>
-                <p>
-                  Search by company name, subsidiary name, PermID, or ticker.
-                  Select a result to open its profile.
-                </p>
-                <Link
-                  href="/help"
-                  className={cn("text-primary hover:underline self-start")}
-                >
-                  Read the help page →
-                </Link>
-              </div>
+              <p className={cn("text-value")}>
+                Search by company name, subsidiary name, PermID, or ticker.
+                Select a result to open its profile.
+              </p>
             </Popover.Content>
           </Popover>
           {/* Phone-only: the sheet covers the page, and the desktop collapse
@@ -419,30 +460,53 @@ export function CompanySearchDrawer({ activeRank }: CompanySearchDrawerProps) {
           </button>
         </div>
       </Drawer.Header>
-      <Drawer.Body>
+      {/* No top padding: the sticky search block below pins to the body's
+          content edge, so padding here would leave a strip above it that
+          results scroll through. */}
+      <Drawer.Body className={cn("pt-0")}>
+        {/* One live region for the whole rail, always mounted so a screen
+            reader is already watching it when the text changes: the spinner
+            on a row is visual only, and a 2-3 second load (#64) would
+            otherwise pass in silence (WCAG 4.1.3). */}
+        <p role="status" className={cn("sr-only")}>
+          {pendingCompanyName ? `Loading ${pendingCompanyName}…` : ""}
+        </p>
         <Tabs
           value={activeTab}
           onValueChange={(v) => setActiveTab(v as "all" | "recent" | "saved")}
         >
-          <Tabs.Header className="-mx-4">
-            {/* Bare labels, as the design has them: the RESULTS count below
-                already says how many, and icons only crowd a 312px rail. */}
-            <Tabs.Trigger value="all">All</Tabs.Trigger>
-            <Tabs.Trigger value="recent">Recent</Tabs.Trigger>
-            <Tabs.Trigger value="saved">Saved</Tabs.Trigger>
-          </Tabs.Header>
+          {/* The search box and the tabs stay pinned while results scroll.
+              One query filters whichever tab is showing, and it stays put
+              across tabs. All searches the full index, subsidiaries included;
+              Recent and Saved filter the entries kept on this device, which
+              hold no subsidiaries -- hence the narrower placeholder there. */}
+          <div className={cn("sticky top-0 z-10 -mx-4 bg-muted-foreground")}>
+            <div className={cn("p-3")}>
+              <SearchInput
+                value={searchQuery}
+                onValueChange={setSearchQuery}
+                placeholder={
+                  activeTab === "all"
+                    ? "Search by name, subsidiary, PermID, or ticker…"
+                    : "Search by name, PermID, or ticker…"
+                }
+              />
+            </div>
+            <Tabs.Header>
+              {/* Bare labels, as the design has them: the RESULTS count below
+                  already says how many, and icons only crowd a 312px rail. */}
+              <Tabs.Trigger value="all">All</Tabs.Trigger>
+              <Tabs.Trigger value="recent">Recent</Tabs.Trigger>
+              <Tabs.Trigger value="saved">Saved</Tabs.Trigger>
+            </Tabs.Header>
+          </div>
           <Tabs.Body className="-mx-4 py-0">
             <Tabs.Panel value="all">
-              <div className="p-3 border-b border-muted/25">
-                <SearchInput
-                  value={searchQuery}
-                  onValueChange={setSearchQuery}
-                  placeholder="Search by name, subsidiary, PermID, or ticker…"
-                />
-              </div>
               <PanelBody
                 data={allData}
                 activeCompanyId={activeCompanyId}
+                pendingCompanyId={pendingCompanyId}
+                onSelect={selectCompany}
                 emptyMessage={
                   searchQuery ? "No matches." : "No companies indexed."
                 }
@@ -453,14 +517,26 @@ export function CompanySearchDrawer({ activeRank }: CompanySearchDrawerProps) {
               <PanelBody
                 data={recentData}
                 activeCompanyId={activeCompanyId}
-                emptyMessage="Nothing recent yet — visit a company to see it here."
+                pendingCompanyId={pendingCompanyId}
+                onSelect={selectCompany}
+                emptyMessage={
+                  hasQuery && hasRecent
+                    ? "No matches in Recent."
+                    : "Nothing recent yet — visit a company to see it here."
+                }
               />
             </Tabs.Panel>
             <Tabs.Panel value="saved">
               <PanelBody
                 data={savedData}
                 activeCompanyId={activeCompanyId}
-                emptyMessage="No saved companies. Tap the star to bookmark one."
+                pendingCompanyId={pendingCompanyId}
+                onSelect={selectCompany}
+                emptyMessage={
+                  hasQuery && hasSaved
+                    ? "No matches in Saved."
+                    : "No saved companies. Tap the star to bookmark one."
+                }
               />
             </Tabs.Panel>
           </Tabs.Body>
@@ -496,8 +572,8 @@ export function CompanyInspectorOpener() {
           aria-label="Open company search"
           onClick={() => setMobileInspectorOpen(true)}
           className={cn(
-            "fixed right-4 bottom-4 z-20 inline-flex items-center gap-2 px-4 h-11 rounded-md md:hidden",
-            "bg-primary text-primary-foreground type-label-sm tracking-label-wide shadow-lg cursor-pointer",
+            "fixed right-4 bottom-4 z-20 inline-flex items-center gap-2 px-4 h-11 rounded-control md:hidden",
+            "bg-primary type-caption text-primary-foreground shadow-lg cursor-pointer",
             "hover:brightness-110 transition-all duration-200",
             "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground",
           )}

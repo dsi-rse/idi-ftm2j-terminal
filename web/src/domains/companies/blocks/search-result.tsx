@@ -1,10 +1,7 @@
-import { useRouter } from "next/navigation";
+import { CornerDownRight, LoaderCircle } from "lucide-react";
 import { useEffect, useRef } from "react";
 
-import {
-  type CompanySearchMeta,
-  useCompaniesStore,
-} from "@/domains/companies/stores/companies";
+import type { CompanySearchMeta } from "@/domains/companies/stores/companies";
 import { formatRelativeTime } from "@/lib/format-relative-time";
 import {
   type MatchSegment,
@@ -26,13 +23,19 @@ const MAX_SUBSIDIARY_LINES = 2;
 type SearchResultProps = {
   index: number;
   /**
-   * Digits to zero-pad the rank to. Pass the width of the highest rank on the
-   * page so every row's rank is the same width and the names line up; a page
-   * can straddle a digit boundary (91-100), which would otherwise leave the
-   * last rows indented past the rest.
+   * Width of the page's highest rank, in digits. Every rank is held to it so
+   * the names line up when a page straddles a digit boundary (91-100).
    */
   rankWidth?: number;
   active?: boolean;
+  /** This row's company page is loading: show a spinner in place of the rank. */
+  pending?: boolean;
+  /**
+   * Called with the row's PermID and name when it is picked. The rail owns
+   * navigation so it can track one pending selection across every row and
+   * tab, and announce it by name.
+   */
+  onSelect: (permId: string, name: string) => void;
   company: CompanySearchMeta;
   viewedAt?: number;
   /**
@@ -44,14 +47,14 @@ type SearchResultProps = {
   /**
    * The company's own name, pre-segmented against the query. When a run is
    * marked, the title carries the same highlight a subsidiary line does; when
-   * nothing matched (empty query, a Recent/Saved row, or a hit these rules
-   * cannot re-derive) it renders as plain text.
+   * nothing matched (empty query, or a hit these rules cannot re-derive) it
+   * renders as plain text.
    */
   nameSegments?: MatchSegment[];
   /**
    * The country, displayed sector, and per-ticker runs, segmented for the same
-   * highlight the name and subsidiaries get. Absent for Recent/Saved rows, which
-   * carry no query, so they render plain.
+   * highlight the name and subsidiaries get. Absent when there is no query, so
+   * the row renders plain.
    */
   countrySegments?: MatchSegment[];
   sectorSegments?: MatchSegment[];
@@ -111,7 +114,7 @@ function Highlighted({
           <mark
             key={i}
             className={cn(
-              "rounded-sm text-inherit underline decoration-2 underline-offset-2",
+              "rounded-chip text-inherit underline decoration-2 underline-offset-2",
               // `<mark>` defaults to a solid yellow background in the UA
               // stylesheet; the untinted case must clear it explicitly, not just
               // omit the tint, or that yellow shows through on the chip.
@@ -129,14 +132,10 @@ function Highlighted({
 }
 
 /**
- * The row's one text voice. The reviewer's note on the rail: Modernist
- * typography changes only what communication needs, and the rank, name,
- * sector, and country had three sizes and two families between them. All
- * four now share 12px Inter; the name alone is set semibold, and the muted
- * colour does the rest. The ticker chip keeps its mono, as a badge not a
- * line of text.
+ * The row's one text size. Typography should change only what communication
+ * needs, so weight marks the name and the muted colour marks the rest.
  */
-const ROW_TEXT = "font-sans text-value";
+const ROW_TEXT = "text-value";
 
 /** The matched subsidiary name, with the query's hits marked. */
 function SubsidiaryLine({ match }: { match: SubsidiaryMatch }) {
@@ -150,13 +149,12 @@ function SubsidiaryLine({ match }: { match: SubsidiaryMatch }) {
         ROW_TEXT,
       )}
     >
-      {/* Fixed-width and non-shrinking, so a long name truncates on its own
-          side rather than squeezing the guide out of the row. Teal stays on the
-          guide alone; the name text is foreground so it clears AA at 12px.
-          Raw font-mono on purpose: a glyph, not a text role. */}
-      <span aria-hidden className={cn("shrink-0 font-mono text-primary")}>
-        ↳
-      </span>
+      {/* The marker does not shrink, so a long name truncates instead. Only
+          the marker takes the accent. The name stays foreground to clear AA. */}
+      <CornerDownRight
+        aria-hidden
+        className={cn("size-3 shrink-0 self-center text-primary")}
+      />
       {/* The visible line is windowed to the match; the full name goes to
           assistive tech unabridged. `pb-0.5` keeps `truncate`'s overflow:hidden
           from clipping the match underline, which sits below the baseline. */}
@@ -173,6 +171,8 @@ export function SearchResult({
   index,
   rankWidth = 2,
   active = false,
+  pending = false,
+  onSelect,
   company,
   viewedAt,
   matches,
@@ -183,10 +183,6 @@ export function SearchResult({
   permIdSegments,
   matchHint,
 }: SearchResultProps) {
-  const router = useRouter();
-  const setMobileInspectorOpen = useCompaniesStore(
-    (s) => s.setMobileInspectorOpen,
-  );
   const rowRef = useRef<HTMLDivElement>(null);
   // The rail follows the selected company to its page; this brings the row
   // itself into view when that page is longer than the rail.
@@ -210,21 +206,47 @@ export function SearchResult({
         "grid grid-cols-[auto_1fr_auto] items-start gap-2 border-b border-muted/25 p-3 cursor-pointer border-l-2 hover:bg-muted/10",
         // The selected row carries a filled surface as well as the accent
         // border, so it reads as selected at a glance rather than on a 2px edge.
-        active ? "border-l-primary bg-overlay" : "border-l-transparent",
+        // A loading row takes the selected surface early, so the click reads
+        // as taken while the page arrives.
+        active || pending
+          ? "border-l-primary bg-overlay"
+          : "border-l-transparent",
+        pending && "cursor-progress",
       )}
-      // The sheet closes here, not only when the route changes: picking the
-      // company already on screen changes no route, and the sheet would stay
-      // up with no visible way past it.
-      onClick={() => {
-        setMobileInspectorOpen(false);
-        router.push(`/companies/${permId}`);
-      }}
+      onClick={() => onSelect(permId, companyName)}
     >
       <div className={cn(ROW_TEXT, "text-muted tabular-nums")}>
         {/* The star centres on the rank's line, which is the name's line too. */}
         <div className={cn("flex flex-row items-center gap-2")}>
           <CompanyBookmark company={company} />
-          <p>{index.toString().padStart(Math.max(2, rankWidth), "0")}</p>
+          {/* The spinner sits over the rank rather than replacing it, so the
+              column keeps the rank's width and the name does not shift. */}
+          <p className={cn("relative type-figure")}>
+            <span className={cn(pending && "invisible")}>
+              {/* Invisible zeros pad each rank so the names line up. */}
+              <span aria-hidden className={cn("invisible")}>
+                {"0".repeat(Math.max(0, rankWidth - index.toString().length))}
+              </span>
+              {index}
+            </span>
+            {/* Foreground, not the accent: the spinner is the only thing that
+                tells a loading row from the selected one, which shares its
+                surface and edge, and the accent on that surface is 2.84:1 in
+                the light theme, under the 3:1 a state cue needs. Screen
+                readers hear the load from the rail's status line instead. */}
+            {pending && (
+              <span
+                className={cn(
+                  "absolute inset-0 flex items-center justify-center text-foreground",
+                )}
+              >
+                <LoaderCircle
+                  aria-hidden
+                  className={cn("size-3 motion-safe:animate-spin")}
+                />
+              </span>
+            )}
+          </p>
         </div>
       </div>
       <div className={cn("min-w-0")}>
@@ -280,7 +302,7 @@ export function SearchResult({
                 )}
               </p>
               {matchHint && (
-                <p className={cn(ROW_TEXT, "italic text-muted")}>
+                <p className={cn(ROW_TEXT, "text-muted")}>
                   {matchHint}
                 </p>
               )}
@@ -294,12 +316,9 @@ export function SearchResult({
         </div>
       </div>
       {tickers && tickers.length > 0 && (
-        // Nudged down to the cap line of the text beside it, not the top of
-        // its line box. At 12px/1.4 with Inter's metrics (ascender 0.969em,
-        // descender 0.242em, cap height 0.727em) the content area is 14.5px
-        // inside a 16.8px line, so 1.1px of half-leading sits above it and the
-        // caps start a further 2.9px down: 4px in all. Aligned to the box
-        // instead, the chip reads as floating above the name.
+        // Nudged down to the cap line of the name beside it. At 13px/1.4 in
+        // DM Sans the caps start about 4px below the top of the line box.
+        // Aligned to the box, the chip looks like it floats above the name.
         <div className={cn("justify-self-end leading-none mt-1")}>
           <div className={cn("flex flex-col gap-1")}>
             {tickers.map((ticker, i) => {
@@ -320,7 +339,7 @@ export function SearchResult({
                     // A selected row shows no match cue on its ticker: the solid
                     // accent chip, the row's accent border, and the highlighted
                     // title already explain the hit, and an underline on three
-                    // mono characters inside the filled pill only reads as noise.
+                    // characters inside the filled pill only reads as noise.
                     ticker
                   )}
                 </p>

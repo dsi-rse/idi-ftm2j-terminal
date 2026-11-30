@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 
+import { filterStoredCompanies } from "@/domains/companies/filter-stored-companies";
 import { useCompaniesStore } from "@/domains/companies/stores/companies";
 
 import type { CompanySearchHookReturn } from "./use-all-companies-search";
@@ -11,14 +12,21 @@ const PAGE_SIZE = 10;
 export function useRecentCompaniesSearch(): CompanySearchHookReturn {
   const recentPage = useCompaniesStore((s) => s.recentPage);
   const recentlyViewed = useCompaniesStore((s) => s.recentlyViewed);
+  const searchQuery = useCompaniesStore((s) => s.searchQuery);
   const setPage = useCompaniesStore((s) => s.setPage);
 
-  const totalCount = recentlyViewed.length;
+  // The rail's one query filters this tab too, on the fields a stored entry
+  // keeps. Short, local lists, so it runs on every keystroke, undebounced.
+  const matched = useMemo(
+    () => filterStoredCompanies(recentlyViewed, searchQuery),
+    [recentlyViewed, searchQuery],
+  );
+  const totalCount = matched.length;
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
   const offset = (recentPage - 1) * PAGE_SIZE;
   const results = useMemo(
-    () => recentlyViewed.slice(offset, offset + PAGE_SIZE),
-    [recentlyViewed, offset],
+    () => matched.slice(offset, offset + PAGE_SIZE),
+    [matched, offset],
   );
 
   return {
@@ -26,7 +34,8 @@ export function useRecentCompaniesSearch(): CompanySearchHookReturn {
     totalCount,
     totalPages,
     currentPage: recentPage,
-    pageSize: PAGE_SIZE,
+    // Sliced synchronously, so the rows and their offset always agree.
+    resultsOffset: offset,
     isLoading: false,
     onNextPage: () => setPage("recent", Math.min(recentPage + 1, totalPages)),
     onPreviousPage: () => setPage("recent", Math.max(recentPage - 1, 1)),

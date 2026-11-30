@@ -19,6 +19,14 @@ type TableRootProps = HTMLAttributes<HTMLTableElement>;
  * The root of the {@link Table} compound component. Renders a plain `<table>`
  * with full-width layout and small-body typography. Callers wrap it in a
  * scrolling container as needed.
+ *
+ * Fixed layout: column widths come from the header cells, not from whatever
+ * rows are on the current page, so sorting or paging never reflows the
+ * columns. Give each narrow column a width on its {@link TableHeaderCell}; the
+ * columns left without one share what remains. Pass a `min-w-*` too when the
+ * columns would otherwise be squeezed on a phone, since the wrapper scrolls
+ * sideways instead. Figures are tabular (the `type-value` role sets it) so a
+ * column of numbers lines up.
  */
 function TableRoot({ className, children, ...props }: TableRootProps) {
   return (
@@ -26,7 +34,7 @@ function TableRoot({ className, children, ...props }: TableRootProps) {
       <table
         {...props}
         className={cn(
-          "w-full type-value border-collapse",
+          "w-full table-fixed type-value border-collapse",
           className,
         )}
       >
@@ -100,7 +108,9 @@ function TableHeaderCell({
     <th
       {...props}
       className={cn(
-        "px-3 py-2 type-label",
+        // The outer cells keep a little padding so a row's hover highlight
+        // does not start and end at its text.
+        "px-3 py-2 type-label first:pl-2 last:pr-2",
         alignmentClass,
         className,
       )}
@@ -119,8 +129,9 @@ function TableHeaderCell({
           type="button"
           onClick={onSort}
           className={cn(
-            "inline-flex items-center gap-1",
-            "cursor-pointer hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary rounded-sm",
+            // A button does not inherit text-transform, so restate it.
+            "inline-flex items-center gap-1 uppercase",
+            "cursor-pointer hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary rounded-control",
             align === "right" && "ml-auto",
           )}
         >
@@ -214,14 +225,14 @@ function TableCell({
     primary !== undefined ? (
       <div
         className={cn(
-          "flex flex-col gap-0.5",
+          "flex flex-col gap-1",
           align === "right" && "items-end",
           align === "center" && "items-center",
         )}
       >
         <span className="text-foreground">{primary}</span>
         {secondary ? (
-          <span className="type-label-sm">
+          <span className="type-caption">
             {secondary}
           </span>
         ) : null}
@@ -232,7 +243,13 @@ function TableCell({
   return (
     <td
       {...props}
-      className={cn("px-3 py-3", alignmentClass, className)}
+      // `break-words`: with fixed widths, an unbroken string (a long URL-like
+      // holder name) would otherwise spill into the next column.
+      className={cn(
+        "px-3 py-3 first:pl-2 last:pr-2 break-words",
+        alignmentClass,
+        className,
+      )}
     >
       {content}
     </td>
@@ -283,15 +300,9 @@ function TableEmpty({
 }
 TableEmpty.displayName = "Table.Empty";
 
-/**
- * A tiny numeric row-index label, e.g. `01`, `02`. Pass a 1-based index.
- */
+/** A row number. Pass a 1-based index. */
 export function RowIndex({ index }: { index: number }) {
-  return (
-    <span className="type-meta tabular-nums">
-      {String(index).padStart(2, "0")}
-    </span>
-  );
+  return <span className="type-caption type-figure">{index}</span>;
 }
 
 type DeltaCellProps = {
