@@ -3,7 +3,7 @@
 import { ChevronRightIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { type ReactNode, Suspense, useCallback, useEffect, useRef } from "react";
+import { Suspense, useCallback, useEffect, useRef } from "react";
 
 import { Article, StatisticGrid } from "@/blocks";
 import { HeroGlobe } from "@/components/hero-globe";
@@ -120,10 +120,7 @@ function Header({ stats }: LandingProps) {
   );
 }
 
-export function Landing({
-  stats,
-  hero = <HeroGlobe />,
-}: LandingProps & { hero?: ReactNode }) {
+export function Landing({ stats }: LandingProps) {
   return (
     <StandardPageLayout>
       <div className="grid w-full grid-cols-1 items-center gap-8 md:grid-cols-2 md:gap-12 [&>*]:min-w-0">
@@ -133,7 +130,7 @@ export function Landing({
           style={{ paddingBottom: "100%" }}
         >
           <div className="absolute inset-0">
-            {hero}
+            <HeroGlobe />
           </div>
         </div>
       </div>
