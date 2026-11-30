@@ -2,13 +2,11 @@
  * For more details on how to configure Wrangler, refer to:
  * https://developers.cloudflare.com/workers/wrangler/configuration/
  */
-/**
- * For more details on how to configure Wrangler, refer to:
- * https://developers.cloudflare.com/workers/wrangler/configuration/
- */
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "app",
+	// Deployed to the shared "UChicago DSI Account", so the name must identify
+	// the project. `--env dev` / `--env prod` deploy as "<name>-dev" / "<name>-prod".
+	"name": "ftm2j-terminal",
 	"main": ".open-next/worker.js",
 	"preview_urls": true,
 	"compatibility_date": "2025-09-27",
@@ -30,7 +28,7 @@
 			// Self-reference service binding, the service name must match the worker name
 			// see https://opennext.js.org/cloudflare/caching
 			"binding": "WORKER_SELF_REFERENCE",
-			"service": "app"
+			"service": "ftm2j-terminal"
 		}
 	],
 	"observability": {
@@ -41,15 +39,23 @@
 			"services": [
 				{
 					"binding": "WORKER_SELF_REFERENCE",
-					"service": "app-dev"
+					"service": "ftm2j-terminal-dev"
 				}
 			]
 		},
 		"prod": {
+			// Requires the uchicago-dsi.org zone to be in the account being deployed
+			// to; wrangler creates the DNS record and certificate on deploy.
+			"routes": [
+				{
+					"pattern": "ftm2j.uchicago-dsi.org",
+					"custom_domain": true
+				}
+			],
 			"services": [
 				{
 					"binding": "WORKER_SELF_REFERENCE",
-					"service": "app-prod"
+					"service": "ftm2j-terminal-prod"
 				}
 			]
 		}
