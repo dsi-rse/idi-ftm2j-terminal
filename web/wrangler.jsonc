@@ -34,8 +34,17 @@
 	"observability": {
 		"enabled": true
 	},
+	// Each environment's custom domain requires the uchicago-dsi.org zone to be
+	// in the account being deployed to; wrangler creates the DNS record and
+	// certificate on deploy. A pre-existing DNS record for the hostname blocks it.
 	"env": {
 		"dev": {
+			"routes": [
+				{
+					"pattern": "ftm2j-demo.uchicago-dsi.org",
+					"custom_domain": true
+				}
+			],
 			"services": [
 				{
 					"binding": "WORKER_SELF_REFERENCE",
@@ -44,8 +53,6 @@
 			]
 		},
 		"prod": {
-			// Requires the uchicago-dsi.org zone to be in the account being deployed
-			// to; wrangler creates the DNS record and certificate on deploy.
 			"routes": [
 				{
 					"pattern": "ftm2j.uchicago-dsi.org",
