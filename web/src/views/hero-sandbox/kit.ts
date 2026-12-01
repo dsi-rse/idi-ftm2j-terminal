@@ -1,5 +1,5 @@
 // Shared toolkit for the hero sketches: the frame contract, color/number
-// helpers, and a small fictional corpus so every sketch tells the same story.
+// helpers, and a small fictional Exhibit 21 corpus so every sketch tells the same story.
 // Names are invented on purpose — a decorative animation should never imply
 // a real company is tied to a real project.
 
@@ -58,69 +58,106 @@ export function rng(seed: number): () => number {
 
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 export const clamp = (x: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, x));
-export const smooth = (t: number) => t * t * (3 - 2 * t);
 export const easeInOut = (t: number) =>
   t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
 export const pick = <T>(r: () => number, xs: readonly T[]): T =>
   xs[Math.floor(r() * xs.length)];
 
-/** 2D value noise in [0, 1]. Cheap and smooth enough for fields and terrain. */
-export function noise2(x: number, y: number): number {
-  const hash = (i: number, j: number) => {
-    const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453;
-    return s - Math.floor(s);
-  };
-  const xi = Math.floor(x);
-  const yi = Math.floor(y);
-  const u = smooth(x - xi);
-  const v = smooth(y - yi);
-  return lerp(
-    lerp(hash(xi, yi), hash(xi + 1, yi), u),
-    lerp(hash(xi, yi + 1), hash(xi + 1, yi + 1), u),
-    v,
-  );
+
+/** Shortens `s` with an ellipsis until it fits `max` pixels in the current font. */
+export function fit(ctx: CanvasRenderingContext2D, s: string, max: number): string {
+  if (ctx.measureText(s).width <= max) return s;
+  while (s.length > 1 && ctx.measureText(`${s}…`).width > max) s = s.slice(0, -1);
+  return `${s}…`;
 }
 
-// ---- Fictional corpus -------------------------------------------------------
+/** The `type-label` voice: small, uppercase, letter-spaced, muted unless told otherwise. */
+export function caps(f: Frame, text: string, x: number, y: number, size: number, color = f.c.muted) {
+  const { ctx } = f;
+  ctx.font = `${size}px ${f.sans}`;
+  ctx.letterSpacing = "0.08em";
+  ctx.fillStyle = color;
+  ctx.fillText(text.toUpperCase(), x, y);
+  ctx.letterSpacing = "0px";
+}
 
-export const PARENTS = [
-  "Northgate Resources plc",
-  "Meridian Agri Holdings",
-  "Cordillera Copper S.A.",
-  "Tasman Basin Energy",
-  "Halvard Plantations Bhd",
-  "Serrano Mining Corp.",
-  "Kestrel Petroleum",
-  "Ouro Verde Agro",
-  "Basalt Minerals Ltd",
-  "Pacifica Timber Group",
-] as const;
+/** The site's TreeBranchIcon (`M4.5 0v8.5H24` in a 24×16 box), drawn `fs * 1.5` wide ending at x. */
+export function branch(ctx: CanvasRenderingContext2D, x: number, y: number, fs: number) {
+  const k = (fs * 1.5) / 24;
+  const left = x - 24 * k;
+  ctx.beginPath();
+  ctx.moveTo(left + 4.5 * k, y - 8.5 * k);
+  ctx.lineTo(left + 4.5 * k, y);
+  ctx.lineTo(x, y);
+  ctx.stroke();
+}
 
-export const FINANCIERS = [
-  "Ardent Bank",
-  "Calder Asset Management",
-  "Halcyon Pension Fund",
-  "Westmark Capital",
-  "Ironbridge Investors",
-  "Selwyn & Co.",
-  "Lakemont Trust",
-  "Orrery Global Funds",
-] as const;
+// ---- Fictional Exhibit 21 corpus -------------------------------------------
+// Shaped like the real data: a flat list of subsidiaries, each with its
+// jurisdiction of incorporation exactly as filed ("Delaware" and "DE" both
+// occur), no ownership percentages, and Delaware far ahead of everything else.
 
-export const JURISDICTIONS = [
-  { name: "Cayman Islands", suffix: "Ltd" },
-  { name: "Delaware", suffix: "LLC" },
-  { name: "Netherlands", suffix: "B.V." },
-  { name: "Luxembourg", suffix: "S.à r.l." },
-  { name: "Mauritius", suffix: "Holdings" },
-  { name: "Singapore", suffix: "Pte. Ltd." },
-  { name: "Jersey", suffix: "Ltd" },
-  { name: "British Virgin Islands", suffix: "Inc." },
-  { name: "Bermuda", suffix: "Ltd" },
-  { name: "Switzerland", suffix: "AG" },
-  { name: "Hong Kong", suffix: "Ltd" },
-  { name: "Cyprus", suffix: "Ltd" },
-] as const;
+export type Jurisdiction = {
+  /** As filed, verbatim. */
+  label: string;
+  lat: number;
+  lng: number;
+  /** Relative frequency in an exhibit. */
+  w: number;
+  suffixes: readonly string[];
+};
+
+const US = ["LLC", "Inc.", "L.P.", "LLC", "Corporation"] as const;
+
+const JURISDICTIONS: readonly Jurisdiction[] = [
+  { label: "Delaware", lat: 39.0, lng: -75.5, w: 34, suffixes: US },
+  { label: "DE", lat: 39.0, lng: -75.5, w: 3, suffixes: US },
+  { label: "Texas", lat: 31.0, lng: -99.0, w: 6, suffixes: US },
+  { label: "Oklahoma", lat: 35.5, lng: -97.5, w: 2, suffixes: US },
+  { label: "Nevada", lat: 39.5, lng: -116.9, w: 2, suffixes: US },
+  { label: "Colorado", lat: 39.0, lng: -105.5, w: 2, suffixes: US },
+  { label: "Alberta", lat: 53.9, lng: -116.6, w: 2, suffixes: ["ULC", "Ltd."] },
+  { label: "Canada", lat: 45.4, lng: -75.7, w: 2, suffixes: ["Ltd.", "Inc."] },
+  { label: "Mexico", lat: 19.4, lng: -99.1, w: 2, suffixes: ["S. de R.L. de C.V.", "S.A. de C.V."] },
+  { label: "Brazil", lat: -15.8, lng: -47.9, w: 2, suffixes: ["Ltda.", "S.A."] },
+  { label: "Chile", lat: -33.4, lng: -70.6, w: 1, suffixes: ["SpA", "S.A."] },
+  { label: "Peru", lat: -12.0, lng: -77.0, w: 1, suffixes: ["S.A.C.", "S.A."] },
+  { label: "England and Wales", lat: 52.5, lng: -1.5, w: 3, suffixes: ["Limited"] },
+  { label: "United Kingdom", lat: 54.0, lng: -2.5, w: 2, suffixes: ["Limited", "Ltd"] },
+  { label: "Ireland", lat: 53.3, lng: -6.3, w: 2, suffixes: ["Limited", "DAC"] },
+  { label: "Netherlands", lat: 52.4, lng: 4.9, w: 3, suffixes: ["B.V."] },
+  { label: "The Netherlands", lat: 52.4, lng: 4.9, w: 1, suffixes: ["B.V.", "C.V."] },
+  { label: "Luxembourg", lat: 49.6, lng: 6.1, w: 3, suffixes: ["S.à r.l."] },
+  { label: "Switzerland", lat: 47.4, lng: 8.5, w: 1, suffixes: ["AG", "GmbH"] },
+  { label: "Cayman Islands", lat: 19.3, lng: -81.4, w: 3, suffixes: ["Ltd.", "Holdings Ltd."] },
+  { label: "Bermuda", lat: 32.3, lng: -64.8, w: 2, suffixes: ["Ltd."] },
+  { label: "British Virgin Islands", lat: 18.4, lng: -64.6, w: 1, suffixes: ["Ltd.", "Inc."] },
+  { label: "Mauritius", lat: -20.2, lng: 57.5, w: 1, suffixes: ["Ltd"] },
+  { label: "Singapore", lat: 1.3, lng: 103.8, w: 2, suffixes: ["Pte. Ltd."] },
+  { label: "Hong Kong", lat: 22.3, lng: 114.2, w: 1, suffixes: ["Limited"] },
+  { label: "China", lat: 31.2, lng: 121.5, w: 1, suffixes: ["Co., Ltd."] },
+  { label: "India", lat: 19.0, lng: 72.8, w: 1, suffixes: ["Private Limited"] },
+  { label: "Australia", lat: -31.9, lng: 115.9, w: 2, suffixes: ["Pty Ltd"] },
+];
+
+export type Registrant = {
+  name: string;
+  /** The stem its subsidiaries tend to reuse. */
+  stem: string;
+  ticker: string;
+  city: string;
+  lat: number;
+  lng: number;
+};
+
+export const REGISTRANTS: readonly Registrant[] = [
+  { name: "Northgate Resources, Inc.", stem: "Northgate", ticker: "NGR", city: "Houston", lat: 29.8, lng: -95.4 },
+  { name: "Cordillera Copper Corporation", stem: "Cordillera", ticker: "CDLR", city: "Denver", lat: 39.7, lng: -105.0 },
+  { name: "Meridian Agri Holdings, Inc.", stem: "Meridian", ticker: "MAGH", city: "Chicago", lat: 41.9, lng: -87.6 },
+  { name: "Kestrel Petroleum Company", stem: "Kestrel", ticker: "KPC", city: "Oklahoma City", lat: 35.5, lng: -97.5 },
+  { name: "Basalt Minerals Corp.", stem: "Basalt", ticker: "BSLT", city: "Phoenix", lat: 33.4, lng: -112.1 },
+  { name: "Pacifica Timber Group, Inc.", stem: "Pacifica", ticker: "PTG", city: "Seattle", lat: 47.6, lng: -122.3 },
+];
 
 const STEMS = [
   "Andes", "Basin", "Crest", "Delta", "Ember", "Ferro", "Granite", "Harbor",
@@ -128,84 +165,72 @@ const STEMS = [
   "Quarry", "Ridge", "Sable", "Terra", "Umber", "Vale", "Wren", "Zenith",
 ] as const;
 
-/** Projects with a location, for sketches that land the money somewhere. */
-export const PROJECTS = [
-  { kind: "Copper mine", country: "Peru", lat: -14.1, lng: -72.3 },
-  { kind: "Palm oil concession", country: "Indonesia", lat: 0.5, lng: 113.9 },
-  { kind: "Coal power plant", country: "Vietnam", lat: 20.9, lng: 106.6 },
-  { kind: "Gas pipeline", country: "Mozambique", lat: -12.9, lng: 40.4 },
-  { kind: "Soy plantation", country: "Brazil", lat: -12.6, lng: -55.7 },
-  { kind: "Lithium brine", country: "Argentina", lat: -24.2, lng: -66.6 },
-  { kind: "Gold mine", country: "Ghana", lat: 6.2, lng: -1.9 },
-  { kind: "Hydro dam", country: "Laos", lat: 18.1, lng: 102.3 },
-  { kind: "Cattle ranching", country: "Paraguay", lat: -21.4, lng: -60.0 },
-  { kind: "Nickel smelter", country: "Philippines", lat: 9.6, lng: 125.6 },
-  { kind: "Oil field", country: "Ecuador", lat: -0.9, lng: -76.1 },
-  { kind: "Cobalt mine", country: "DR Congo", lat: -10.7, lng: 25.5 },
+const KINDS = [
+  "Holdings", "Resources", "Operating", "Midstream", "Finance", "Exploration",
+  "Marketing", "Services", "Land", "International", "Investments", "Royalty",
 ] as const;
 
-/** Where the capital sits. */
-export const CENTERS = [
-  { name: "London", lat: 51.5, lng: -0.1 },
-  { name: "New York", lat: 40.7, lng: -74.0 },
-  { name: "Zurich", lat: 47.4, lng: 8.5 },
-  { name: "Singapore", lat: 1.3, lng: 103.8 },
-  { name: "Tokyo", lat: 35.7, lng: 139.7 },
-  { name: "Toronto", lat: 43.7, lng: -79.4 },
-  { name: "Hong Kong", lat: 22.3, lng: 114.2 },
-  { name: "Amsterdam", lat: 52.4, lng: 4.9 },
-] as const;
+export type Subsidiary = { name: string; jurisdiction: Jurisdiction };
 
-export const SECTORS = [
-  "Banks", "Asset managers", "Pension funds", "Insurers",
-  "Mining", "Oil & gas", "Agribusiness", "Utilities",
-] as const;
-
-export function entityName(r: () => number): string {
-  const j = pick(r, JURISDICTIONS);
-  return `${pick(r, STEMS)} ${pick(r, ["Holdings", "Resources", "Capital", "Ventures", "Investments", "Operations"])} ${j.suffix}`;
-}
-
-export const permId = (r: () => number) =>
-  `4295${Math.floor(r() * 1e6).toString().padStart(6, "0")}`;
-export const ticker = (r: () => number) =>
-  Array.from({ length: 3 + Math.floor(r() * 2) }, () =>
-    String.fromCharCode(65 + Math.floor(r() * 26)),
-  ).join("");
-
-export type Entity = {
-  name: string;
-  jurisdiction: string;
-  /** Percent held by the parent. */
-  stake: number;
-  children: Entity[];
+export type Exhibit = {
+  registrant: Registrant;
+  permId: string;
+  cik: string;
+  subsidiaries: Subsidiary[];
+  /** ISO dates, as the site's source line gives them. */
+  filed: string;
+  retrieved: string;
 };
 
-/** A plausible corporate tree: a parent, holding layers, operating companies. */
-export function makeTree(seed: number, depth = 3, breadth = 3): Entity {
+const TOTAL_W = JURISDICTIONS.reduce((s, j) => s + j.w, 0);
+
+function jurisdiction(r: () => number): Jurisdiction {
+  let x = r() * TOTAL_W;
+  for (const j of JURISDICTIONS) if ((x -= j.w) < 0) return j;
+  return JURISDICTIONS[0];
+}
+
+/** One registrant's Exhibit 21: `n` subsidiaries in filed (not sorted) order. */
+export function makeExhibit(seed: number, n: number): Exhibit {
   const r = rng(seed);
-  const grow = (d: number): Entity[] =>
-    d === 0
-      ? []
-      : Array.from({ length: 1 + Math.floor(r() * breadth) }, () => {
-        const j = pick(r, JURISDICTIONS);
-        return {
-          name: entityName(r),
-          jurisdiction: j.name,
-          stake: r() < 0.6 ? 100 : Math.round(51 + r() * 49),
-          children: grow(d - 1),
-        };
-      });
+  const registrant = REGISTRANTS[seed % REGISTRANTS.length];
+  const seen = new Set<string>();
+  const subsidiaries: Subsidiary[] = [];
+  while (subsidiaries.length < n) {
+    const j = jurisdiction(r);
+    const stem = r() < 0.55 ? registrant.stem : pick(r, STEMS);
+    const name = `${stem} ${pick(r, KINDS)} ${pick(r, j.suffixes)}`;
+    // ponytail: ~1,200 distinct names exist, so this terminates for any n the sketches use.
+    if (seen.has(name)) continue;
+    seen.add(name);
+    subsidiaries.push({ name, jurisdiction: j });
+  }
+  const day = (lo: number, span: number) => String(lo + Math.floor(r() * span)).padStart(2, "0");
   return {
-    name: pick(r, PARENTS),
-    jurisdiction: "Parent",
-    stake: 100,
-    children: grow(depth),
+    registrant,
+    permId: `4295${Math.floor(r() * 1e6).toString().padStart(6, "0")}`,
+    cik: String(1000000 + Math.floor(r() * 900000)).padStart(10, "0"),
+    subsidiaries,
+    filed: `2026-02-${day(10, 18)}`,
+    retrieved: `2026-08-${day(1, 9)}`,
   };
 }
 
-/** Equirectangular projection of (lat, lng) into a w×h box. */
-export const project = (lat: number, lng: number, w: number, h: number) => ({
-  x: ((lng + 180) / 360) * w,
-  y: ((90 - lat) / 180) * h,
-});
+/** Subsidiaries whose name or jurisdiction contains `q`, case-insensitively, as the site's filter does. */
+export function matches(s: Subsidiary, q: string): boolean {
+  const needle = q.trim().toLowerCase();
+  return !needle || s.name.toLowerCase().includes(needle) || s.jurisdiction.label.toLowerCase().includes(needle);
+}
+
+/**
+ * A query worth typing into the filter: the start of a non-US jurisdiction
+ * that a handful of rows share, so the list visibly narrows without emptying.
+ */
+export function filterQuery(e: Exhibit): string {
+  const counts = new Map<Jurisdiction, number>();
+  for (const s of e.subsidiaries) counts.set(s.jurisdiction, (counts.get(s.jurisdiction) ?? 0) + 1);
+  const foreign = [...counts].filter(([j]) => j.suffixes !== US);
+  foreign.sort((a, b) => b[1] - a[1]);
+  const label = (foreign[0]?.[0] ?? JURISDICTIONS.find((j) => j.suffixes !== US)!).label;
+  return label.split(" ")[0].slice(0, 7);
+}

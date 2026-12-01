@@ -22,7 +22,7 @@ const hero = (i: number) =>
 
 /**
  * Sandbox for the landing hero: the real landing page with the globe swapped
- * for one of twenty sketches. ←/→ step through, G toggles a contact sheet,
+ * for one of the sketches. ←/→ step through, G toggles a contact sheet,
  * and the URL hash keeps the current pick (`/sandbox#7`).
  */
 export function HeroSandbox({ stats }: { stats: CorpusStats | null }) {
