@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { DM_Sans } from "next/font/google";
+import { Bebas_Neue, DM_Sans } from "next/font/google";
 import localFont from "next/font/local";
 
 import "./globals.css";
@@ -25,6 +25,14 @@ const datatype = localFont({
   display: "swap",
 });
 
+// The wordmark only. Bebas Neue is the display face of the other IDI sites.
+const bebasNeue = Bebas_Neue({
+  variable: "--font-bebas-neue",
+  subsets: ["latin"],
+  weight: "400",
+  display: "swap",
+});
+
 /**
  * Metadata for the "Home" page.
  */
@@ -45,7 +53,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${dmSans.variable} ${datatype.variable}`}
+      className={`${dmSans.variable} ${datatype.variable} ${bebasNeue.variable}`}
       suppressHydrationWarning
     >
       <head>

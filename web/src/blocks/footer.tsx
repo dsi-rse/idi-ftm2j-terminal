@@ -26,7 +26,7 @@ import {
  */
 function FooterRoot({ children }: PropsWithChildren) {
   return (
-    <footer className="relative border-t-2 border-primary text-foreground">
+    <footer className="surface-brand relative border-t-2 border-primary">
       {children}
     </footer>
   );
@@ -308,7 +308,7 @@ FooterYouTubeButtonLink.displayName = "Footer.YouTubeButtonLink";
  */
 function FooterWordmark() {
   return (
-    <span className="type-wordmark text-lg">
+    <span className="type-wordmark text-2xl">
       FTM<span className="text-primary">2</span>J
     </span>
   );
@@ -316,8 +316,7 @@ function FooterWordmark() {
 FooterWordmark.displayName = "Footer.Wordmark";
 
 type FooterLogoImageProps = {
-  srcLight: string;
-  srcDark: string;
+  src: string;
   alt: string;
   width?: number;
   height?: number;
@@ -325,33 +324,23 @@ type FooterLogoImageProps = {
 
 /**
  * A raster logo image for the {@link Footer} brand column, sized to the
- * footer's vertical rhythm. Swaps between light and dark variants via the
- * `dark:` class set by `next-themes`.
+ * footer's vertical rhythm. The footer is the same forest surface in both
+ * themes, so one image serves both.
  */
 function FooterLogoImage({
-  srcLight,
-  srcDark,
+  src,
   alt,
   width = 250,
   height = 100,
 }: FooterLogoImageProps) {
   return (
-    <>
-      <img
-        src={srcLight}
-        alt={alt}
-        width={width}
-        height={height}
-        className="h-13 w-auto mt-2 dark:hidden"
-      />
-      <img
-        src={srcDark}
-        alt={alt}
-        width={width}
-        height={height}
-        className="hidden h-13 w-auto mt-2 dark:block"
-      />
-    </>
+    <img
+      src={src}
+      alt={alt}
+      width={width}
+      height={height}
+      className="h-13 w-auto mt-2"
+    />
   );
 }
 FooterLogoImage.displayName = "Footer.LogoImage";

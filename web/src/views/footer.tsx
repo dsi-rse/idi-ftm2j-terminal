@@ -59,8 +59,7 @@ export function Footer() {
             accountability.
           </FooterBlock.Tagline>
           <FooterBlock.LogoImage
-            srcLight="/idi-logo-teal.webp"
-            srcDark="/idi-logo-white.webp"
+            src="/idi-logo-white.webp"
             alt="Inclusive Development International"
           />
           {BUILD_DATE ? <FooterBlock.LastUpdated date={BUILD_DATE} /> : null}

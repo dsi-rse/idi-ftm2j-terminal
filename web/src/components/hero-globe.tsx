@@ -60,7 +60,7 @@ type Palette = {
 const PALETTES: Record<"light" | "dark", Palette> = {
   light: {
     globe: "#b4f0ea",
-    polygon: "#087516",
+    polygon: "#005151",
     atmosphere: "#ffffff",
     emissive: "#fafafa",
     arcs: ["#ce6b07", "#f09030", "#ed9b49"],
@@ -71,10 +71,10 @@ const PALETTES: Record<"light" | "dark", Palette> = {
   dark: {
     globe: "#141414",
     polygon: "#c8c8c8",
-    atmosphere: "#f7b700",
+    atmosphere: "#f7b600",
     emissive: "#0c0c0c",
-    arcs: ["#f7b700", "#ffd84a"],
-    ring: "247,183,0",
+    arcs: ["#f7b600", "#ffd84a"],
+    ring: "247,182,0",
     ambient: "#3a3a3a",
     directional: "#fff2c4",
   },

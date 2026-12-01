@@ -27,7 +27,7 @@
 	--ftm2j-gold-200: #fff485;
 	--ftm2j-gold-300: #ffe946;
 	--ftm2j-gold-400: #ffd91b;
-	--ftm2j-gold-500: #f7b700;
+	--ftm2j-gold-500: #f7b600; /* IDI gold */
 	--ftm2j-gold-600: #e29300;
 	--ftm2j-gold-700: #bb6702;
 	--ftm2j-gold-800: #984f08;
@@ -41,11 +41,17 @@
 	--ftm2j-teal-300: #51f7df;
 	--ftm2j-teal-400: #1de4cd;
 	--ftm2j-teal-500: #04c8b5;
-	--ftm2j-teal-600: #009d91;
+	--ftm2j-teal-600: #009c90; /* IDI teal */
 	--ftm2j-teal-700: #058078;
 	--ftm2j-teal-800: #0a6560;
-	--ftm2j-teal-900: #0d5450;
+	--ftm2j-teal-900: #005151; /* IDI forest */
 	--ftm2j-teal-950: #003332;
+
+	/** INK — the dark-mode neutrals, grays pulled toward the forest hue. Teal
+	   enters dark mode here, as the ground, and gold stays the only accent:
+	   saturated teal text on a dark page reads as a second, competing accent. */
+	--ftm2j-ink-800: #212b2b;
+	--ftm2j-ink-900: #161d1d;
 
 	/* SEMANTIC VARIABLES — LIGHT MODE */
 	--background: var(--ftm2j-white);
@@ -60,11 +66,11 @@
 
 .dark {
 	/* SEMANTIC VARIABLES — DARK MODE */
-	--background: var(--ftm2j-gray-900);
+	--background: var(--ftm2j-ink-900);
 	--foreground: var(--ftm2j-gray-350);
 	--overlay: rgba(255, 255, 255, 0.035);
 	--muted: var(--ftm2j-gray-400);
-	--muted-foreground: var(--ftm2j-gray-800);
+	--muted-foreground: var(--ftm2j-ink-800);
 	--primary: var(--ftm2j-gold-500);
 	--primary-hover: var(--ftm2j-gold-400);
 	--primary-foreground: var(--ftm2j-gold-950);
@@ -83,6 +89,7 @@
 	   system stacks. */
 	--font-sans: var(--font-dm-sans);
 	--font-mono: var(--font-datatype);
+	--font-wordmark: var(--font-bebas-neue);
 
 	/* RADII — one scale, stepped by element size so corners read the same
 	   whether the box is a 16px badge or a full card. Components name the
@@ -137,8 +144,11 @@
 	paint-order: stroke fill;
 }
 @utility type-wordmark {
-	/* The FTM2J wordmark, the only bold text. */
-	@apply font-bold text-foreground;
+	/* The FTM2J wordmark, in Bebas Neue, the display face of the other IDI
+	   sites. It is used here and nowhere else. Bebas has one weight and only
+	   capitals; `font-normal` keeps the browser from synthesizing a bold. */
+	@apply font-normal uppercase leading-none tracking-wide text-foreground;
+	font-family: var(--font-wordmark);
 }
 @utility type-display {
 	/* Names and headings. Size comes from the call site or the surrounding
@@ -152,6 +162,25 @@
 @utility type-chip {
 	/* Ticker badge. */
 	@apply font-mono text-micro px-1.5 py-0.5 border border-muted/25 bg-muted/25 text-foreground rounded-chip;
+}
+
+/* SURFACES
+   The brand band: IDI forest with white text and gold accents, the same in
+   both themes. It re-points the semantic tokens, so everything inside keeps
+   naming `text-muted` or `hover:text-primary` and lands on the right color.
+   This is where saturated teal lives in dark mode: as one deep surface, not
+   as text or accents scattered over the page. */
+@utility surface-brand {
+	--background: var(--ftm2j-teal-900);
+	--foreground: var(--ftm2j-white);
+	--overlay: rgba(255, 255, 255, 0.06);
+	--muted: color-mix(in srgb, var(--ftm2j-white) 78%, var(--ftm2j-teal-900));
+	--muted-foreground: var(--ftm2j-teal-800);
+	--primary: var(--ftm2j-gold-500);
+	--primary-hover: var(--ftm2j-gold-400);
+	--primary-foreground: var(--ftm2j-gold-950);
+	background: var(--background);
+	color: var(--foreground);
 }
 
 html {

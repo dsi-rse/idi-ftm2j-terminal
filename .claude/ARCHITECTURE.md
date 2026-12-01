@@ -192,13 +192,24 @@ Same rule for types and helpers.
 ### Design tokens + Base UI as the primitive layer
 
 **Tokens.** All colors flow through CSS variables declared in
-[app/globals.css](../web/src/app/globals.css) — the `--ftm2j-gray-*` and
-`--ftm2j-gold-*` scales plus semantic tokens (`--background`, `--foreground`,
-`--primary`, `--muted`, `--overlay`, …). Preference order:
+[app/globals.css](../web/src/app/globals.css) — the `--ftm2j-gray-*`,
+`--ftm2j-gold-*`, `--ftm2j-teal-*` and `--ftm2j-ink-*` scales plus semantic
+tokens (`--background`, `--foreground`, `--primary`, `--muted`, `--overlay`,
+…). Preference order:
 
 1. Semantic token (`bg-primary`, `text-muted`)
 2. Palette token (`bg-[--ftm2j-gold-500]`)
 3. Raw hex — avoid; only allowed in `globals.css` where the tokens are defined.
+
+**Brand.** The palette is anchored on Inclusive Development International's
+colors: teal `#009c90` (`teal-600`), forest `#005151` (`teal-900`) and gold
+`#f7b600` (`gold-500`). Light mode accents in teal. Dark mode accents in gold
+only, and takes its teal from the ground instead: the `ink` neutrals are grays
+pulled toward the forest hue. Saturated teal text on a dark page reads as a
+second accent competing with the gold, so it is not used there. The one
+saturated teal surface is `surface-brand`, the forest band the footer sits on.
+It is the same in both themes and re-points the semantic tokens for its
+subtree, so components inside it keep naming `text-muted` and `text-primary`.
 
 **Composition.** All class strings go through
 [cn()](../web/src/lib/utils.ts). Never concatenate class strings by hand.
@@ -209,8 +220,10 @@ number or a ticker standing on its own. Anything with words in it stays in the
 sans, including a date inside a sentence. Datatype draws its letters and
 digits in one weight, so a weight class does nothing on a figure. Hierarchy
 comes from size, weight and color, never from a third typeface or italics, and
-the only heavier weights are the two roles that own them: the wordmark and
-the headline numbers. The roles are named `@utility` classes in `globals.css`,
+the only heavier weight is the role that owns it: the headline numbers. The
+one exception to the two families is the wordmark, set in Bebas Neue, the
+display face of the other IDI sites. It is a logo, not a text style, and Bebas
+goes nowhere else. The roles are named `@utility` classes in `globals.css`,
 and a component names the role rather than spelling out its properties:
 
 | Utility | Role |
@@ -221,7 +234,7 @@ and a component names the role rather than spelling out its properties:
 | `type-figure` | a number or a ticker on its own, in the mono: table figures, identifiers, counts; added alongside another role (`type-value type-figure`) |
 | `type-stat` | a headline number, in the mono and emboldened with a stroke; size set at the call site |
 | `type-display` | names and headings, semibold; size set at the call site |
-| `type-wordmark` | the FTM2J wordmark, bold |
+| `type-wordmark` | the FTM2J wordmark, in Bebas Neue |
 | `type-body` | prose |
 | `type-chip` | ticker badge, in the mono |
 
