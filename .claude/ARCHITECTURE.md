@@ -203,7 +203,9 @@ tokens (`--background`, `--foreground`, `--primary`, `--muted`, `--overlay`,
 
 **Brand.** The palette is anchored on Inclusive Development International's
 colors: teal `#009c90` (`teal-600`), forest `#005151` (`teal-900`) and gold
-`#f7b600` (`gold-500`). Light mode accents in teal. Dark mode accents in gold
+`#f7b600` (`gold-500`). Light mode accents in teal, one step darker
+(`teal-700`) so that it clears 4.5:1 against white as text and under white
+text; IDI teal itself is the hover. Dark mode accents in gold
 only, and takes its teal from the ground instead: the `ink` neutrals are grays
 pulled toward the forest hue. Saturated teal text on a dark page reads as a
 second accent competing with the gold, so it is not used there. The one

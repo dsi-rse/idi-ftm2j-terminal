@@ -42,7 +42,7 @@
 	--ftm2j-teal-400: #1de4cd;
 	--ftm2j-teal-500: #04c8b5;
 	--ftm2j-teal-600: #009c90; /* IDI teal */
-	--ftm2j-teal-700: #058078;
+	--ftm2j-teal-700: #04756e;
 	--ftm2j-teal-800: #0a6560;
 	--ftm2j-teal-900: #005151; /* IDI forest */
 	--ftm2j-teal-950: #003332;
@@ -59,17 +59,20 @@
 	--overlay: rgba(0, 0, 0, 0.04);
 	--muted: var(--ftm2j-gray-600);
 	--muted-foreground: var(--ftm2j-gray-100);
-	--primary: var(--ftm2j-teal-600);
-	--primary-hover: var(--ftm2j-teal-500);
+	/* One step darker than IDI teal, which is 3.4:1 against white and too
+	   faint for a 12px label or for white text on a button. This is 5.6:1
+	   both ways, and still 5:1 on a tinted card. IDI teal is the hover. */
+	--primary: var(--ftm2j-teal-700);
+	--primary-hover: var(--ftm2j-teal-600);
 	--primary-foreground: var(--ftm2j-white);
 }
 
 .dark {
 	/* SEMANTIC VARIABLES — DARK MODE */
 	--background: var(--ftm2j-ink-900);
-	--foreground: var(--ftm2j-gray-350);
+	--foreground: var(--ftm2j-gray-100);
 	--overlay: rgba(255, 255, 255, 0.035);
-	--muted: var(--ftm2j-gray-400);
+	--muted: var(--ftm2j-gray-350);
 	--muted-foreground: var(--ftm2j-ink-800);
 	--primary: var(--ftm2j-gold-500);
 	--primary-hover: var(--ftm2j-gold-400);
@@ -174,7 +177,7 @@
 	--background: var(--ftm2j-teal-900);
 	--foreground: var(--ftm2j-white);
 	--overlay: rgba(255, 255, 255, 0.06);
-	--muted: color-mix(in srgb, var(--ftm2j-white) 78%, var(--ftm2j-teal-900));
+	--muted: color-mix(in srgb, var(--ftm2j-white) 88%, var(--ftm2j-teal-900));
 	--muted-foreground: var(--ftm2j-teal-800);
 	--primary: var(--ftm2j-gold-500);
 	--primary-hover: var(--ftm2j-gold-400);

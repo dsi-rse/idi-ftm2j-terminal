@@ -92,7 +92,7 @@ function Header({ stats }: LandingProps) {
           community advocates, and public citizens to identify powerful actors
           associated with harmful development projects.
         </Article.Header.Lead>
-        <div className="flex justify-end text-white hover:text-primary hover:cursor-pointer">
+        <div className="flex justify-end text-foreground hover:text-primary hover:cursor-pointer">
           <Link
             className="inline-flex items-center gap-1 text-value"
             href="/about"
