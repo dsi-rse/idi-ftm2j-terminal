@@ -84,7 +84,7 @@ def build_index_entry(company: dict) -> dict:
         "hqCountry": company["hqCountry"],
         "ciks": [registrant["cik"] for registrant in company["registrants"]],
         "debtCount": len(company["currentCommercialDebt"]),
-        "treeCount": len(company["currentCorporateRelationships"]),
+        "subsidiaryCount": len(company["currentCorporateRelationships"]),
         "shareholderCount": len(company["currentShareholders"]),
     }
 
