@@ -15,7 +15,7 @@ type SectionTab = {
 // were decoration that could mislead: Debt's was a calendar-clock.
 const TABS: SectionTab[] = [
   { id: "overview", label: "Overview" },
-  { id: "tree", label: "Tree" },
+  { id: "subsidiaries", label: "Subsidiaries" },
   { id: "holders", label: "Holders" },
   { id: "debt", label: "Debt" },
 ];
@@ -23,7 +23,7 @@ const TABS: SectionTab[] = [
 /**
  * The company detail page's section-nav strip. Each tab is an in-page
  * anchor link that smooth-scrolls to its matching section id (`#overview`,
- * `#tree`, `#holders`, `#debt`).
+ * `#subsidiaries`, `#holders`, `#debt`).
  *
  * The active tab is the last section whose top has scrolled past the pinned
  * bar. Right-side "Export CSV" and "Cite" buttons are stubs for now.

@@ -231,8 +231,8 @@ wins. Two sizes sit below `text-sm`, both tokens and never arbitrary values:
 `text-value` (13px) for data and captions, and `text-micro` (12px, the floor)
 for uppercase labels and chips only. From `text-sm` up the scale is Tailwind's
 own. `font-mono` and `font-sans` never appear in a component: the mono is
-reached only through `type-figure`, `type-stat` and `type-chip`. The tree branch and the
-subsidiary-match arrow are SVG icons, not characters.
+reached only through `type-figure`, `type-stat` and `type-chip`. The subsidiary branch glyph and
+the subsidiary-match arrow are SVG icons, not characters.
 
 **Spacing.** On the company page, boxes use one step, 16px (`p-4`, `gap-4`):
 a card's padding, a tile's padding, the gap between cards, and the space on
@@ -240,7 +240,7 @@ each side of a rule. A box that bleeds to its card's edge uses the same
 number as a negative margin (`-mx-4`), so the two must change together.
 
 A card's title, search box, table rules and source line share the card's
-content edge. Rows that highlight on hover, in a table or the tree, keep 8px
+content edge. Rows that highlight on hover, in a table or the subsidiaries list, keep 8px
 of padding at each end (`first:pl-2 last:pr-2` on a table's outer cells), so
 the highlight does not start and end at the text. Lines of text that belong
 together, such as a label over its value or a name over its second

@@ -52,7 +52,7 @@ export type CompanyIndexEntry = {
   hqCountry: string | null;
   ciks: string[];
   debtCount: number;
-  treeCount: number;
+  subsidiaryCount: number;
   shareholderCount: number;
 };
 
@@ -66,7 +66,7 @@ function detailShard(permId: string): string {
 
 const CONTENT_SECTIONS = [
   "debtCount",
-  "treeCount",
+  "subsidiaryCount",
   "shareholderCount",
 ] as const;
 
@@ -78,14 +78,16 @@ const CONTENT_SECTIONS = [
  * given section -- and a deploy showing none of them cannot be used to review
  * that section.
  *
- * Ranking by one section (debt, then tree) was also wrong once shareholders
- * landed: most companies have a tree, so every tree-bearing company outranked
- * every shareholder-only one, and the largest holder lists -- Alphabet (no debt,
- * no tree), Apple, Amazon -- fell past the cap entirely.
+ * Ranking by one section (debt, then subsidiaries) was also wrong once
+ * shareholders landed: most companies have subsidiaries, so every company with
+ * them outranked every shareholder-only one, and the largest holder lists --
+ * Alphabet (no debt, no subsidiaries), Apple, Amazon -- fell past the cap
+ * entirely.
  *
- * So rank each company by its *best* standing in any one section: the top holder
- * pages, the top tree pages, and all debt pages interleave at the front, and no
- * section is washed out by a section that happens to be more common. Total
+ * So rank each company by its *best* standing in any one section: the top
+ * holder pages, the top subsidiary pages, and all debt pages interleave at the
+ * front, and no section is washed out by a section that happens to be more
+ * common. Total
  * content and then `permId` break ties, keeping the surviving set stable build
  * to build so a page does not silently 404 between deploys.
  */
@@ -104,7 +106,7 @@ function rankForDeploy(entries: CompanyIndexEntry[]): CompanyIndexEntry[] {
     });
   }
   const total = (e: CompanyIndexEntry) =>
-    e.debtCount + e.treeCount + e.shareholderCount;
+    e.debtCount + e.subsidiaryCount + e.shareholderCount;
   return [...entries].sort(
     (a, b) =>
       (bestRank.get(a.permId) ?? Infinity) -
@@ -226,7 +228,7 @@ export function corpusStats(): CorpusStats | null {
     debtInstruments: 0,
   };
   for (const entry of all) {
-    stats.subsidiaries += entry.treeCount;
+    stats.subsidiaries += entry.subsidiaryCount;
     stats.shareholdings += entry.shareholderCount;
     stats.debtInstruments += entry.debtCount;
   }

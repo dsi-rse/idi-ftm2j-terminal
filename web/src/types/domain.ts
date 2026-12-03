@@ -166,7 +166,7 @@ export type Address = CitedEntity & {
 export type HistoricAddress = Address & LonglivedEntity;
 
 // ---------------------------------------------------------------------------
-// Corporate structure
+// Corporate relationships (subsidiaries)
 // ---------------------------------------------------------------------------
 
 /**
@@ -211,7 +211,7 @@ export type CurrentCorporateRelationship = CitedEntity &
     /**
      * The registrant CIK whose filing disclosed this. Joins to
      * {@link Company.registrants}. A company with several registrants renders
-     * one flat tree, so this is what says which of them is speaking.
+     * one flat subsidiary list, so this is what says which of them is speaking.
      */
     disclosedByCik: string;
   };

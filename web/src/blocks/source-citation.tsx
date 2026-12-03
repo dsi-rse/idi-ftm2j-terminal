@@ -9,8 +9,9 @@ type SourceCitationProps = {
    *
    * Name the kind of date. A filing's date is the day it reached EDGAR, not the
    * fiscal period it covers — the two differ by a median of 58 days, and 113 of
-   * the 134 companies with a corporate tree filed in a different year than they
-   * report on. A bare date invites the reader to assume the wrong one.
+   * the 134 companies with subsidiary lists filed them in a different year than
+   * the one they report on. A bare date invites the reader to assume the wrong
+   * one.
    */
   detail?: string;
 };

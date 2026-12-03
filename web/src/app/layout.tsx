@@ -31,7 +31,7 @@ const datatype = localFont({
 export const metadata: Metadata = {
   title: "Home | FTM2J Terminal | Inclusive Development International",
   description:
-    "Trace the corporate structures and investment and supply chains of publicly-traded companies.",
+    "Trace the subsidiaries, shareholders, and commercial debt of publicly-traded companies.",
 };
 
 /**

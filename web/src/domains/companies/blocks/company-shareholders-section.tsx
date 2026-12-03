@@ -227,7 +227,7 @@ function ShareholdersTable({
   return (
     <div>
       <Table.Toolbar
-        // See the tree section's pinned filter for why the margin and padding
+        // See the subsidiaries section's pinned filter for why the margin and padding
         // straddle the modal body's top padding.
         className={cn(
           pinToolbar && "sticky -top-6 z-10 -mt-6 pt-6 bg-background",
@@ -364,7 +364,7 @@ function subtitle(holdings: CurrentShareholder[]): string {
  * date). Today every attached holding carries the same processor stamp, so
  * this collapses to one date — but a company mixing sources with different
  * access dates renders the full range instead of misrepresenting the rest with
- * the first value. Mirrors the corporate tree's earliest–latest treatment.
+ * the first value. Mirrors the subsidiaries section's earliest–latest treatment.
  */
 function retrievedLabel(holdings: CurrentShareholder[]): string {
   const dates = holdings

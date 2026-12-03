@@ -6,7 +6,7 @@ import { CompanyIdentifiersSection } from "@/domains/companies/blocks/company-id
 import { CompanyOverviewSection } from "@/domains/companies/blocks/company-overview-section";
 import { CompanyShareholdersSection } from "@/domains/companies/blocks/company-shareholders-section";
 import { CompanyTabs } from "@/domains/companies/blocks/company-tabs";
-import { CompanyTreeSection } from "@/domains/companies/blocks/company-tree-section";
+import { CompanySubsidiariesSection } from "@/domains/companies/blocks/company-subsidiaries-section";
 import { RecentlyViewedTracker } from "@/domains/companies/blocks/recently-viewed-tracker";
 import {
   CompanyInspectorOpener,
@@ -27,7 +27,7 @@ import type { Company } from "@/types/domain";
 export const metadata: Metadata = {
   title: "Companies | FTM2J Terminal | Inclusive Development International",
   description:
-    "How FTM2J assembles corporate ownership, shareholder, and debt data from primary disclosures.",
+    "How FTM2J assembles subsidiary, shareholder, and debt data from primary disclosures.",
 };
 
 export const dynamic = "force-static";
@@ -190,7 +190,7 @@ const CompanyPage = async ({ params }: CompanyPageParams) => {
           <CompanyTabs companyName={company.name} />
           <div className="flex flex-col gap-4">
             <CompanyOverviewSection company={company} />
-            <CompanyTreeSection company={company} />
+            <CompanySubsidiariesSection company={company} />
             <CompanyShareholdersSection company={company} />
             <CompanyDebtSection company={company} />
             <CompanyIdentifiersSection company={company} />

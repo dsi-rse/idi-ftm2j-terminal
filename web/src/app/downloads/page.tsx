@@ -14,9 +14,9 @@ export const metadata: Metadata = {
 
 const DATASETS = [
   {
-    name: "Corporate structures",
+    name: "Subsidiaries",
     description:
-      "Parent–subsidiary relationships as disclosed in SEC Exhibit 21 and Exhibit 8 subsidiary lists, taken from each registrant's most recent 10-K or 20-F.",
+      "Subsidiaries as disclosed in SEC Exhibit 21 and Exhibit 8 lists, taken from each registrant's most recent 10-K or 20-F.",
     size: "128 MB",
     rows: "4.2M",
     updated: "Jul 6, 2026",
