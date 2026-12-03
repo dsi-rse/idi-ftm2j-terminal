@@ -260,7 +260,7 @@ function DebtTable({
   return (
     <div>
       <Table.Toolbar
-        // See the tree section's pinned filter for why the margin and padding
+        // See the subsidiaries section's pinned filter for why the margin and padding
         // straddle the modal body's top padding.
         className={cn(
           pinToolbar && "sticky -top-6 z-10 -mt-6 pt-6 bg-background",
@@ -422,10 +422,10 @@ const INFO_COPY =
  * most recent of them was filed. The status split is left to the Status
  * column; spelled out here it made the line too long to take in at a glance.
  *
- * The date is the latest of many. Unlike the corporate tree, whose rows all come
- * from one filing, a company's debt is assembled from every 8-K that disclosed an
- * instrument — up to 38 of them — so a single date cannot describe the section
- * and the per-row "Filed on" column carries the rest.
+ * The date is the latest of many. Unlike the subsidiaries section, whose rows
+ * all come from one filing, a company's debt is assembled from every 8-K that
+ * disclosed an instrument — up to 38 of them — so a single date cannot describe
+ * the section and the per-row "Filed on" column carries the rest.
  */
 function subtitle(debt: CurrentCommercialDebt[]): string {
   const latest = debt.reduce(

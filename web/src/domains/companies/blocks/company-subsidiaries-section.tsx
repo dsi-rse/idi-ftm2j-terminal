@@ -15,20 +15,20 @@ import type {
   Source,
 } from "@/types/domain";
 
-type CompanyTreeSectionProps = {
+type CompanySubsidiariesSectionProps = {
   company: Company;
 };
 
 const SUBSIDIARIES_PER_PAGE = 10;
 
 /**
- * A row in the rendered tree. The registrant is depth 0 and every disclosed
+ * A row in the rendered subsidiaries list. The registrant is depth 0 and every disclosed
  * subsidiary is depth 1: Exhibit 21 as the corporate-structure processor emits
  * it is a flat list, with no nesting to recover. `depth` stays because GLEIF and
  * 10-K body extraction are named future sources that would introduce real
  * hierarchy.
  */
-type TreeRow = {
+type SubsidiaryRow = {
   name: string;
   jurisdiction: string | null;
   depth: number;
@@ -40,7 +40,7 @@ type TreeRow = {
  * them, and a filter that made "Farmaceutica" miss "Farmacéutica" would be
  * strictly worse than the search rail it sits beside.
  */
-function filterRows(rows: TreeRow[], query: string): TreeRow[] {
+function filterRows(rows: SubsidiaryRow[], query: string): SubsidiaryRow[] {
   const needle = foldDiacritics(query).trim().toLowerCase();
   if (!needle) return rows;
   return rows.filter((row) =>
@@ -50,7 +50,7 @@ function filterRows(rows: TreeRow[], query: string): TreeRow[] {
   );
 }
 
-function TreeLines({ rows }: { rows: TreeRow[] }) {
+function SubsidiaryLines({ rows }: { rows: SubsidiaryRow[] }) {
   return (
     <div className="text-value text-foreground">
       <ul className="list-none m-0 p-0">
@@ -85,7 +85,7 @@ function plural(count: number, one: string, many: string): string {
 }
 
 /**
- * The distinct documents a tree draws on, in the order their rows appear.
+ * The distinct documents the section draws on, in the order their rows appear.
  *
  * Rows from one registrant share one filing, so a single-registrant company has
  * exactly one document here. A company with several registrants unions each
@@ -110,14 +110,14 @@ function distinctDocuments(relationships: CurrentCorporateRelationship[]) {
 }
 
 /**
- * The citation for the section — one entry per document the tree draws on.
+ * The citation for the section — one entry per document the section draws on.
  *
  * Two registrants filing separately produce two citations with the same source
  * name ("SEC 10-K Exhibit 21"), so each is attributed to the registrant that
- * disclosed it. A single-document tree carries no attribution: the whole section
+ * disclosed it. A single-document section carries no attribution: the whole section
  * is that one filing, and naming the registrant would only repeat the company.
  */
-function TreeSources({
+function SubsidiarySources({
   company,
   relationships,
 }: {
@@ -155,19 +155,19 @@ function TreeSources({
 }
 
 /**
- * The "Corporate Tree" section — indented, monospaced list of the subsidiaries
+ * The "Subsidiaries" section — indented, monospaced list of the subsidiaries
  * a company disclosed in its most recent Exhibit 21 (10-K) or Exhibit 8 (20-F).
  *
  * The jurisdiction column is the jurisdiction of incorporation exactly as
  * filed. It is deliberately not normalized and deliberately not a country:
  * "Delaware", "DE", and "United Kingdom" all occur in the source.
  */
-export function CompanyTreeSection({ company }: CompanyTreeSectionProps) {
+export function CompanySubsidiariesSection({ company }: CompanySubsidiariesSectionProps) {
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState("");
   const relationships = company.currentCorporateRelationships;
 
-  const rows = useMemo<TreeRow[]>(
+  const rows = useMemo<SubsidiaryRow[]>(
     () => [
       { name: company.name, jurisdiction: null, depth: 0 },
       ...relationships.map((r) => ({
@@ -182,21 +182,21 @@ export function CompanyTreeSection({ company }: CompanyTreeSectionProps) {
   if (relationships.length === 0) {
     return (
       <SectionCard
-        id="tree"
-        title="Corporate Tree"
+        id="subsidiaries"
+        title="Subsidiaries"
         subtitle="No disclosed subsidiaries"
         info="Subsidiaries come from Exhibit 21 of a 10-K or Exhibit 8 of a 20-F."
       >
         <p className="type-body m-0">
-          No subsidiary disclosure is available for this company. A corporate
-          tree requires an Exhibit 21 or Exhibit 8 subsidiary list attached to a
-          10-K or 20-F, and none is in scope for this registrant.
+          No subsidiary disclosure is available for this company. Subsidiaries
+          come from an Exhibit 21 or Exhibit 8 subsidiary list attached to a 10-K
+          or 20-F, and none is in scope for this registrant.
         </p>
       </SectionCard>
     );
   }
 
-  // The registrant is the tree's root, not a subsidiary: it stays at the top
+  // The registrant heads the list but is not a subsidiary: it stays at the top
   // whatever the filter says, and only the rows beneath it are searched.
   const [registrant, ...subsidiaries] = rows;
   const filtered = filterRows(subsidiaries, query);
@@ -210,13 +210,13 @@ export function CompanyTreeSection({ company }: CompanyTreeSectionProps) {
   const currentPage = Math.min(page, totalPages);
   // The registrant heads page 1 only; subsidiaries paginate beneath it.
   const start = (currentPage - 1) * SUBSIDIARIES_PER_PAGE;
-  const visible: TreeRow[] = [
+  const visible: SubsidiaryRow[] = [
     ...(currentPage === 1 ? [registrant] : []),
     ...filtered.slice(start, start + SUBSIDIARIES_PER_PAGE),
   ];
 
   const subsidiaryCount = relationships.length;
-  // A filter above a tree that fits on one page is noise; it appears once
+  // A filter above a list that fits on one page is noise; it appears once
   // there is something to page through, as the pager itself does.
   const filterable = subsidiaryCount > SUBSIDIARIES_PER_PAGE;
   const filter = filterable ? (
@@ -239,18 +239,18 @@ export function CompanyTreeSection({ company }: CompanyTreeSectionProps) {
 
   return (
     <SectionCard
-      id="tree"
-      title="Corporate Tree"
+      id="subsidiaries"
+      title="Subsidiaries"
       // The count only. The filing date is in the source line at the foot of
       // the card, one per document, and saying it twice put the same metadata
       // at both ends of the section. Subsidiaries, not entities, so it matches
-      // the Overview's count: the registrant heads the tree but is not one.
+      // the Overview's count: the registrant heads the list but is not one.
       subtitle={plural(subsidiaryCount, "subsidiary", "subsidiaries")}
       info="Subsidiaries listed in this company's most recent Exhibit 21 (10-K) or Exhibit 8 (20-F) in our data, as of the filing date shown. Subsidiary names and jurisdictions are reproduced as filed."
-      source={<TreeSources company={company} relationships={relationships} />}
+      source={<SubsidiarySources company={company} relationships={relationships} />}
       expanded={
         <div className="max-w-3xl mx-auto">
-          {/* Pinned: the expanded tree runs to hundreds of rows, and the filter
+          {/* Pinned: the expanded list runs to hundreds of rows, and the filter
               is the way back up. Sticky offsets measure from the scroll body's
               content edge, inside its 24px top padding, so `-top-6` pins the
               bar flush with the visible top; the matching negative margin and
@@ -263,19 +263,19 @@ export function CompanyTreeSection({ company }: CompanyTreeSectionProps) {
               {filter}
             </div>
           ) : null}
-          <TreeLines rows={[registrant, ...filtered]} />
+          <SubsidiaryLines rows={[registrant, ...filtered]} />
           {noMatches}
           <p className="mt-4 type-caption">
             <span className="type-label mr-2">
               Source.
             </span>
-            <TreeSources company={company} relationships={relationships} />
+            <SubsidiarySources company={company} relationships={relationships} />
           </p>
         </div>
       }
     >
       {filter}
-      <TreeLines rows={visible} />
+      <SubsidiaryLines rows={visible} />
       {noMatches}
       {totalPages > 1 || filtering ? (
         // Wraps so the pager drops to its own line on a phone: the count and a

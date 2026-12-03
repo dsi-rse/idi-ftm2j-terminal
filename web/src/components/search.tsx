@@ -90,7 +90,7 @@ export function SearchBar({ placeholder, ref }: SearchBarProps) {
   const trimmed = query.trim();
 
   // Derive each row's highlighting once per settled result set, keyed by permId.
-  // `matchFields` reconstructs word offsets and, for a large tree, counts words
+  // `matchFields` reconstructs word offsets and, for a long subsidiary list, counts words
   // across every subsidiary — far too much to redo inline in the render prop,
   // which reruns on every hover and keyboard move. The drawer memoizes the same
   // way (see `use-all-companies-search`).

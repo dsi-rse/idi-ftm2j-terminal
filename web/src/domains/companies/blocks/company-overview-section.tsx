@@ -31,15 +31,16 @@ type Gateway = {
 };
 
 /**
- * The Corporate Tree stat: subsidiaries, excluding the registrant, the same
- * count the Corporate Tree section's subtitle gives.
+ * The Subsidiaries stat: subsidiaries, excluding the registrant, the same
+ * count the Subsidiaries section's subtitle gives.
  */
-function treeGateway(company: Company): Gateway {
+function subsidiariesGateway(company: Company): Gateway {
   const relationships = company.currentCorporateRelationships;
   return {
-    section: "tree",
-    kicker: "Corporate Tree",
-    unit: "Subsidiaries traced",
+    section: "subsidiaries",
+    kicker: "Subsidiaries",
+    unit:
+      relationships.length === 1 ? "Entity disclosed" : "Entities disclosed",
     value: relationships.length.toLocaleString("en-US"),
   };
 }
@@ -117,7 +118,7 @@ function GatewayCard({ gateway }: { gateway: Gateway }) {
         {unavailable ? NOT_AVAILABLE : gateway.value}
       </span>
       <span className="type-value">{gateway.unit}</span>
-      {/* "View all", not "View corporate tree": the kicker above already
+      {/* "View all", not "View subsidiaries": the kicker above already
           names the section, and repeating it made the gold link the loudest
           text on the card. The whole tile is the link, so this is the cue. */}
       <span className="mt-2 type-caption text-primary">View all →</span>
@@ -154,7 +155,7 @@ export function CompanyOverviewSection({
   company,
 }: CompanyOverviewSectionProps) {
   const gateways = [
-    treeGateway(company),
+    subsidiariesGateway(company),
     shareholdersGateway(company),
     debtGateway(company),
   ];

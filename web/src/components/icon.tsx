@@ -167,7 +167,7 @@ export function YouTubeIcon(props: SVGProps<SVGSVGElement>) {
 }
 
 /**
- * The branch joining a subsidiary to its parent in the corporate tree.
+ * The branch joining a subsidiary to its parent in the subsidiaries list.
  * Half-pixel coordinates keep both strokes crisp at the native 24x16.
  */
 export function TreeBranchIcon(props: SVGProps<SVGSVGElement>) {
