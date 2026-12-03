@@ -61,7 +61,7 @@ function Header({ stats }: LandingProps) {
   const focusSearch = useCallback(() => searchBar.current?.focus(), []);
   const tiles = [
     countTile(stats?.companies, "companies tracked"),
-    countTile(stats?.subsidiaries, "ownership links"),
+    countTile(stats?.subsidiaries, "subsidiaries disclosed"),
     countTile(stats?.shareholdings, "investments tracked"),
     countTile(stats?.debtInstruments, "debt instruments tracked"),
   ];
@@ -86,9 +86,9 @@ function Header({ stats }: LandingProps) {
           Investigate corporate power through public records.
         </Article.Header.Title>
         <Article.Header.Lead>
-          FTM2J is an open research database that traces the shareholdings,
-          commercial debts, and corporate structures of the world’s largest
-          extractive and agribusiness companies — empowering journalists,
+          FTM2J is an open research database that traces the subsidiaries,
+          shareholders, and commercial debt of the world’s largest extractive
+          and agribusiness companies — empowering journalists,
           community advocates, and public citizens to identify powerful actors
           associated with harmful development projects.
         </Article.Header.Lead>

@@ -9,7 +9,7 @@ import { StandardPageLayout } from "@/layouts";
 export const metadata: Metadata = {
   title: "About | FTM2J Terminal | Inclusive Development International",
   description:
-    "Trace the corporate structures and investment and supply chains of publicly-traded companies.",
+    "Trace the subsidiaries, shareholders, and commercial debt of publicly-traded companies.",
 };
 
 /**
@@ -41,7 +41,7 @@ export default function AboutPage() {
               Ownership is often deliberately obscured across holding companies,
               offshore vehicles, and layered subsidiaries. FTM2J assembles the
               public record into a connected map so that responsibility can be
-              traced from a local operation up to its ultimate parent.
+              traced from a local operation to the companies behind it.
             </Article.Body.Section.Paragraph>
             <Article.Body.Section.Paragraph>
               The database is built for investigative journalists, civil-society
@@ -83,7 +83,8 @@ export default function AboutPage() {
               company-information source resolves &mdash; the landing page
               carries the live count &mdash; and coverage differs sharply by
               dataset rather than being uniform across them. Roughly a third
-              have a corporate tree traced from their subsidiary disclosures; a
+              have subsidiaries listed from their Exhibit&nbsp;21 or Exhibit&nbsp;8
+              disclosures; a
               smaller share have commercial-debt instruments extracted from
               their 8-K and 6-K filings; and institutional and pension-fund
               shareholdings are attached wherever a holder&rsquo;s disclosures
@@ -113,9 +114,9 @@ export default function AboutPage() {
               In practice, company information &mdash; identity, industry
               classification, and listing &mdash; is derived from LSEG PermID;
               company facts such as public float and revenue come from SEC
-              10-K and 20-F filings; corporate trees come from SEC
-              Exhibit&nbsp;21 and Exhibit&nbsp;8 subsidiary lists attached to
-              10-K and 20-F filings; institutional
+              10-K and 20-F filings; subsidiaries come from the SEC
+              Exhibit&nbsp;21 and Exhibit&nbsp;8 lists attached to 10-K and 20-F
+              filings; institutional
               shareholders come from SEC Form&nbsp;13-F filings and
               pension-fund disclosures, attached to a company by resolving the
               security they report to its issuer; and commercial debt is
@@ -135,15 +136,15 @@ export default function AboutPage() {
             </Article.Body.Section.Paragraph>
           </Article.Body.Section>
 
-          {/** BUILDING THE CORPORATE TREE */}
+          {/** HOW SUBSIDIARIES ARE SOURCED */}
           <Article.Body.Section>
             <Article.Body.Section.Title>
-              Building the corporate tree
+              How subsidiaries are sourced
             </Article.Body.Section.Title>
             <Article.Body.Section.Paragraph>
-              Parent&ndash;subsidiary relationships are extracted from the
-              subsidiary list a registrant attaches to its own annual report,
-              and are presented as that filing discloses them. Where a company
+              Subsidiaries are taken from the list a registrant attaches to its
+              own annual report, and are presented as that filing discloses
+              them. Where a company
               has filed more than once, only its most recent filing is shown,
               with the filing date alongside. Subsidiary names are reproduced as
               filed and are not resolved to company records, so a subsidiary
