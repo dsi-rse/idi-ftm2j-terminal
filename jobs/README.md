@@ -646,13 +646,18 @@ inactive companies still get records.
 Corporate structure gives **4,482 of 18,631** companies a tree, carrying 231,684
 subsidiaries between them; the rest render an empty state.
 
-CDT gives **61 companies** debt (on the 2026-11-14 CDT generation, built
-2026-11-18), carrying 1,914 instruments: 1,083 active (987 `Active`, 64
-`Active - expected`, 32 `Active - likely`), 44 `Announced`, and 787 `Unknown`.
-1,243 more were excluded as closed, most as `expected_closed` (609) or repaid
-(290). Another 615 belong to 21 CIKs that company-info has not resolved to a
-PermID. On that generation the terminal and the CDT dashboard's own
-`lifecycle.py` agree on the status of all 4,003 instruments.
+CDT gives **76 companies** debt (on the 2026-12-04 CDT generation, run
+`20261204T070149319531Z`, built 2026-12-04), carrying 3,701 instrument rows.
+2,319 are open and counted in `debtCount`: 1,263 active (1,145 `Active`, 85
+`Active - expected`, 33 `Active - likely`), 47 `Announced`, and 1,009
+`Unknown`. 1,382 are closed and ship hidden by default: `Closed - expected`
+680, `Closed - repaid` 324, `Closed - exchanged` 136, `Closed - terminated`
+129, `Closed - superseded` 111, `Closed - defaulted` 2. Rows count per company
+page: 143 instruments sit on more than one page because the companies share a
+registrant CIK, so the rows cover 3,558 distinct instruments (2,218 open, 1,340
+closed). Another 457 instruments belong to 8 CIKs that company-info has not
+resolved to a PermID. On the same inputs the open rows are identical to the
+build before closed instruments shipped (issue #83), which excluded the 1,340.
 
 Shareholders is the highest-coverage section: **7,211 of 18,631** companies
 carry holdings, **1,701,003** in total, resolved from the ~1.7M of 2.2M raw rows
