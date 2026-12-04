@@ -187,10 +187,11 @@ export default function AboutPage() {
               extracted; and a lender, agent, trustee, underwriter, or other
               party appears only where the filing names it, with a note when
               the filings mention lenders they do not name.
-              Whether an instrument is announced, active, or of unknown status
-              follows the Commercial Debt Tracker&rsquo;s own definitions, and
-              instruments the filings show matured, repaid, or otherwise closed
-              are not listed.
+              Debt covers instruments mentioned in filings from 2016 to the
+              present. Whether an instrument is announced, active, closed, or
+              of unknown status follows the Commercial Debt Tracker&rsquo;s own
+              definitions, and instruments the filings show matured, repaid, or
+              otherwise closed are listed but hidden by default.
             </Article.Body.Section.Paragraph>
             <Article.Body.Section.Callout>
               Found an error or a missing link? Corrections from researchers
