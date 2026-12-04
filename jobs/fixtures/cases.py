@@ -1454,13 +1454,25 @@ def debt_unknown_contract_version_fails_the_build() -> None:
     _expect_cdt_refusal(result, "contract version 2")
 
 
-def debt_matured_instrument_is_excluded() -> None:
-    """An instrument whose end date has passed does not reach the frontend."""
+def _statuses(debt: list[dict]) -> dict[str, tuple[str, bool]]:
+    """Each instrument's `(status, closed)`, keyed by name, for compact asserts."""
+    return {i["instrumentName"]: (i["status"], i["closed"]) for i in debt}
+
+
+def debt_matured_instrument_ships_closed() -> None:
+    """An instrument whose end date has passed ships, flagged closed.
+
+    Closed instruments reach the frontend so a reader can turn them on (issue
+    #83); `closed` is what hides them by default. Past every end date with
+    nothing recorded, `lifecycle.py` calls it `expected_closed`.
+    """
     result = run_debt_build(
         debt=cdt_rows({"maturity_date": "2017-06-30"}),
     )
     debt = result.by_permid("5000000001")["currentCommercialDebt"]
-    assert debt == [], f"matured instrument should have been excluded, got {debt}"
+    assert _statuses(debt) == {
+        "revolving credit facility": ("Closed - expected", True)
+    }, _statuses(debt)
 
 
 def debt_future_instrument_is_active() -> None:
@@ -1486,7 +1498,7 @@ def debt_unparseable_maturity_date_is_ignored() -> None:
     `lifecycle.py` compares dates as strings, and "as soon as practicable"
     sorts after every real date -- so read raw, it would be a maturity still
     ahead, holding open an instrument whose commitment ended in 2017. Read as
-    absent, the commitment end governs and the instrument is closed.
+    absent, the commitment end governs and the instrument reads closed.
     """
     result = run_debt_build(
         debt=cdt_rows(
@@ -1497,11 +1509,13 @@ def debt_unparseable_maturity_date_is_ignored() -> None:
         ),
     )
     debt = result.by_permid("5000000001")["currentCommercialDebt"]
-    assert debt == [], f"a garbage maturity held the instrument open: {debt}"
+    assert _statuses(debt) == {
+        "revolving credit facility": ("Closed - expected", True)
+    }, f"a garbage maturity held the instrument open: {_statuses(debt)}"
 
 
-def debt_superseded_instrument_is_excluded() -> None:
-    """An amended instrument drops out and its replacement stays.
+def debt_superseded_instrument_ships_closed() -> None:
+    """An amended instrument ships closed beside its open replacement.
 
     Lineage points from the newer instrument back at the older one, and CDT
     marks the older one as no longer the lineage head -- which is what the build
@@ -1528,14 +1542,14 @@ def debt_superseded_instrument_is_excluded() -> None:
         ),
     )
     debt = result.by_permid("5000000001")["currentCommercialDebt"]
-    names = [i["instrumentName"] for i in debt]
-    assert names == ["amended revolving credit facility"], (
-        f"expected only the replacement to survive, got {names}"
-    )
+    assert _statuses(debt) == {
+        "revolving credit facility": ("Closed - superseded", True),
+        "amended revolving credit facility": ("Active", False),
+    }, _statuses(debt)
 
 
-def debt_retired_instrument_is_excluded() -> None:
-    """An instrument another one retired is not a live obligation.
+def debt_retired_instrument_ships_closed() -> None:
+    """An instrument another one retired is not a live obligation, so it is closed.
 
     CDT records retirement on the retired instrument's own row, as a JSON array
     of the instruments that retired it.
@@ -1553,8 +1567,10 @@ def debt_retired_instrument_is_excluded() -> None:
         mentions=cdt_mention_rows({}, {"debt_instrument_mention_id": retirer}),
     )
     debt = result.by_permid("5000000001")["currentCommercialDebt"]
-    names = [i["instrumentName"] for i in debt]
-    assert names == ["new term loan"], f"expected only the retirer, got {names}"
+    assert _statuses(debt) == {
+        "revolving credit facility": ("Closed - repaid", True),
+        "new term loan": ("Active", False),
+    }, _statuses(debt)
 
 
 def debt_split_parent_stays_as_on_the_dashboard() -> None:
@@ -1578,11 +1594,13 @@ def debt_split_parent_stays_as_on_the_dashboard() -> None:
         mentions=cdt_mention_rows({}, {"debt_instrument_mention_id": piece}),
     )
     debt = result.by_permid("5000000001")["currentCommercialDebt"]
-    names = sorted(i["instrumentName"] for i in debt)
-    assert names == ["revolving credit facility", "tranche A term loan"], names
+    assert _statuses(debt) == {
+        "revolving credit facility": ("Active", False),
+        "tranche A term loan": ("Active", False),
+    }, _statuses(debt)
 
 
-def debt_ambiguous_amendment_is_excluded() -> None:
+def debt_ambiguous_amendment_ships_closed() -> None:
     """A prior state CDT marks as no longer the lineage head is closed.
 
     When an amendment has two children CDT publishes no
@@ -1592,13 +1610,15 @@ def debt_ambiguous_amendment_is_excluded() -> None:
     """
     result = run_debt_build(debt=cdt_rows({"is_lineage_head": False}))
     debt = result.by_permid("5000000001")["currentCommercialDebt"]
-    assert debt == [], f"a superseded state rendered: {debt}"
+    assert _statuses(debt) == {
+        "revolving credit facility": ("Closed - superseded", True)
+    }, f"a superseded state read open: {_statuses(debt)}"
 
 
 def debt_commitment_end_dates_a_revolver() -> None:
     """A revolver whose filing gives only a commitment end is dated by it.
 
-    Passed, the instrument is closed; ahead, it is Active, and the row carries
+    Passed, the instrument reads closed; ahead, it is Active, and the row carries
     the date so the frontend can show it in place of a maturity.
     """
     future = (datetime.date.today() + datetime.timedelta(days=365)).isoformat()
@@ -1606,7 +1626,10 @@ def debt_commitment_end_dates_a_revolver() -> None:
         debt=cdt_rows({"commitment_termination_date": "2017-06-30"}),
     )
     debt = lapsed.by_permid("5000000001")["currentCommercialDebt"]
-    assert debt == [], f"a lapsed commitment rendered: {debt}"
+    assert _statuses(debt) == {
+        "revolving credit facility": ("Closed - expected", True)
+    }, f"a lapsed commitment read open: {_statuses(debt)}"
+    assert debt[0]["commitmentEndDate"] == "2017-06-30", debt[0]
 
     live = run_debt_build(
         debt=cdt_rows({"commitment_termination_date": future}),
@@ -1643,7 +1666,9 @@ def debt_repaid_event_closes_the_instrument() -> None:
     )
     result = run_debt_build(mentions=mentions, edges=edges)
     debt = result.by_permid("5000000001")["currentCommercialDebt"]
-    assert debt == [], f"a repaid instrument rendered: {debt}"
+    assert _statuses(debt) == {
+        "revolving credit facility": ("Closed - repaid", True)
+    }, f"a repaid instrument read open: {_statuses(debt)}"
 
 
 def debt_non_member_edges_attach_no_mentions() -> None:
@@ -1662,8 +1687,13 @@ def debt_non_member_edges_attach_no_mentions() -> None:
         edges.loc[later, "edge_type"] = edge_type
         result = run_debt_build(mentions=mentions, edges=edges)
         debt = result.by_permid("5000000001")["currentCommercialDebt"]
-        assert len(debt) == 1, (
-            f"a repaid mention on a {edge_type!r} edge closed the instrument: {debt}"
+        # Closed instruments ship too, so the row being present proves
+        # nothing; its flag is what a stray edge would flip.
+        assert _statuses(debt) == {
+            "revolving credit facility": ("Active", False)
+        }, (
+            f"a repaid mention on a {edge_type!r} edge closed the instrument: "
+            f"{_statuses(debt)}"
         )
 
 
@@ -1699,8 +1729,10 @@ def debt_retirement_still_ahead_keeps_the_instrument() -> None:
         ),
     )
     debt = result.by_permid("5000000001")["currentCommercialDebt"]
-    names = sorted(i["instrumentName"] for i in debt)
-    assert names == ["new term loan", "revolving credit facility"], names
+    assert _statuses(debt) == {
+        "revolving credit facility": ("Active", False),
+        "new term loan": ("Active", False),
+    }, _statuses(debt)
 
 
 def debt_statuses_read_as_on_the_dashboard() -> None:
@@ -1750,6 +1782,7 @@ def debt_statuses_read_as_on_the_dashboard() -> None:
         debt = result.by_permid("5000000001")["currentCommercialDebt"]
         assert len(debt) == 1, f"{expected}: expected 1 instrument, got {debt}"
         assert debt[0]["status"] == expected, (expected, debt[0]["status"])
+        assert debt[0]["closed"] is False, (expected, debt[0]["closed"])
 
 
 def debt_parties_carry_their_roles() -> None:
@@ -1963,6 +1996,51 @@ def debt_unrenderable_instrument_does_not_fail_the_build() -> None:
     )
 
 
+def debt_count_is_open_instruments_only() -> None:
+    """`debtCount` counts the instruments a reader sees by default.
+
+    Closed instruments ship but are hidden until the reader turns them on, so
+    the index count -- which orders `generateStaticParams` and sums into the
+    landing page's "debt instruments tracked" -- leaves them out. One open
+    instrument and one repaid one must count as one.
+    """
+    repaid = "dim::fixture000000000000000002"
+    mentions, edges = _second_mention(
+        date="2018-03-01", status="repaid", status_date="2018-03-01"
+    )
+    # Re-point the repaid mention at a second instrument, so the default one
+    # stays open and the two can be counted apart.
+    edges.loc[
+        edges["debt_instrument_mention_id"] != CDT_MENTION_ID, "debt_instrument_id"
+    ] = repaid
+    result = run_debt_build(
+        debt=cdt_rows(
+            {},
+            {
+                "debt_instrument_id": repaid,
+                "seed_debt_instrument_mention_id": repaid,
+                "name": "senior notes",
+            },
+        ),
+        mentions=pd_concat(
+            mentions, cdt_mention_rows({"debt_instrument_mention_id": repaid})
+        ),
+        edges=pd_concat(
+            edges,
+            cdt_edge_rows(
+                {"debt_instrument_mention_id": repaid, "debt_instrument_id": repaid}
+            ),
+        ),
+    )
+    debt = result.by_permid("5000000001")["currentCommercialDebt"]
+    assert _statuses(debt) == {
+        "revolving credit facility": ("Active", False),
+        "senior notes": ("Closed - repaid", True),
+    }, _statuses(debt)
+    count = result.index_entry("5000000001")["debtCount"]
+    assert count == 1, f"debtCount should count only the open instrument, got {count}"
+
+
 def debt_every_rendered_instrument_carries_a_date() -> None:
     """`asOf` is a string on every emitted instrument, never null.
 
@@ -1975,6 +2053,7 @@ def debt_every_rendered_instrument_carries_a_date() -> None:
         for instrument in record["currentCommercialDebt"]:
             assert isinstance(instrument["asOf"], str), instrument
             assert instrument["asOf"], instrument
+            assert isinstance(instrument["closed"], bool), instrument
 
 
 def run_shareholder_build(*, company=None, shareholders=None, expect_failure=False):
@@ -2192,13 +2271,13 @@ CASES = [
     debt_smoke_one_instrument,
     debt_unmatched_cik_fails_the_build,
     debt_unresolvable_document_fails_the_build,
-    debt_matured_instrument_is_excluded,
+    debt_matured_instrument_ships_closed,
     debt_future_instrument_is_active,
     debt_unparseable_maturity_date_is_ignored,
-    debt_superseded_instrument_is_excluded,
-    debt_retired_instrument_is_excluded,
+    debt_superseded_instrument_ships_closed,
+    debt_retired_instrument_ships_closed,
     debt_split_parent_stays_as_on_the_dashboard,
-    debt_ambiguous_amendment_is_excluded,
+    debt_ambiguous_amendment_ships_closed,
     debt_commitment_end_dates_a_revolver,
     debt_repaid_event_closes_the_instrument,
     debt_non_member_edges_attach_no_mentions,
@@ -2222,6 +2301,7 @@ CASES = [
     debt_undated_document_fails_the_build,
     debt_unparseable_document_date_fails_the_build,
     debt_unrenderable_instrument_does_not_fail_the_build,
+    debt_count_is_open_instruments_only,
     debt_every_rendered_instrument_carries_a_date,
     shareholders_smoke_one_holding,
     shareholders_edgar_url_drops_cik_prefix,

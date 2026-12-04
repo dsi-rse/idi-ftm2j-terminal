@@ -232,12 +232,13 @@ Populates `Company.currentCommercialDebt`:
 | `endDate` | `debt-instruments.maturity_date` |
 | `commitmentEndDate` | `debt-instruments.commitment_termination_date` |
 | `status` | the CDT dashboard's `lifecycle.py`, run against the build date (see below) |
+| `closed` | `status` is `closed` or `expected_closed` (`DEBT_CLOSED_STATUSES`) |
 | `asOf` | `items.date` (the filing date) |
 | `sources[].name` | `items.form_type` + `items.item`: `SEC 8-K Item 1.01`, or `SEC 6-K` |
 | `sources[].url` | `items.url`, verbatim |
 | `sources[].lastAccessed` | the pipeline run date |
 | (join key) | `debt-instruments.cik`, zero-padded |
-| (scope filter) | `status`: closed and expected-closed instruments are excluded |
+| (scope filter) | none on status: closed instruments ship, flagged `closed`, and the frontend hides them by default |
 
 **Status is the CDT dashboard's, not the terminal's.** `lifecycle.py` is a
 verbatim copy of the dashboard publisher's module (the header names the
@@ -250,10 +251,15 @@ event among the mentions (repaid, terminated, exchanged, defaulted,
 announced), planned retirements and closings in `dates_json`, amendment
 lineage (`is_lineage_head`, `superseded_by_debt_instrument_id`), and retirement
 pointers (`retired_by_debt_instrument_ids`, which no longer close an instrument
-whose retirement is dated ahead). `closed` and `expected_closed` are excluded;
-the rest render, labelled as the dashboard labels them — `Announced`,
-`Active`, `Active - likely`, `Active - expected`, or `Unknown`. A split parent
-is not closed by its split, on either site.
+whose retirement is dated ahead). Every status ships, labelled as the
+dashboard labels it — `Announced`, `Active`, `Active - likely`,
+`Active - expected`, `Unknown`, and for closed instruments `Closed - expected`
+or `Closed - <cause>` (`terminated`, `repaid`, `exchanged`, `defaulted`,
+`superseded`). `closed` and `expected_closed` set `closed: true`; the Debt
+section hides those rows until the reader clicks "Show" under the table, as the
+dashboard hides every `Closed*` status by default, and `debtCount` in the
+index counts only the open ones. A split parent is not closed by its split, on
+either site.
 
 Do not edit `lifecycle.py`. Two things about pandas would break it, and both
 are handled in `debt.py` instead: a missing cell is `NaN`, which is truthy, so
@@ -389,6 +395,15 @@ would silently discard that majority. Instead the build runs the dashboard's
 date as active once it has started, and as `Unknown` when nothing is dated at
 all. Every row shows its status and the date its filing was made, so the
 reader can judge how current it is.
+
+**Closed instruments ship; they are hidden, not dropped.** Until issue #83 the
+build excluded `closed` and `expected_closed` instruments, as the spec asks.
+IDI asked for them to stay reachable, so they now reach the page flagged
+`closed` and the frontend hides them by default — the CDT dashboard's own
+default. Everything that counts debt (`debtCount`, the Overview stat, the
+landing page's total) counts open instruments only, so the numbers match what
+a reader first sees. Because closed rows ship, `require_renderable_citations`
+covers them too: a closed instrument with no url or date fails the build.
 
 **`lastAccessed` on a debt citation is the build date, and `asOf` is the filing
 date.** They are different facts and neither substitutes for the other. Nothing in
@@ -631,13 +646,18 @@ inactive companies still get records.
 Corporate structure gives **4,482 of 18,631** companies a tree, carrying 231,684
 subsidiaries between them; the rest render an empty state.
 
-CDT gives **61 companies** debt (on the 2026-11-14 CDT generation, built
-2026-11-18), carrying 1,914 instruments: 1,083 active (987 `Active`, 64
-`Active - expected`, 32 `Active - likely`), 44 `Announced`, and 787 `Unknown`.
-1,243 more were excluded as closed, most as `expected_closed` (609) or repaid
-(290). Another 615 belong to 21 CIKs that company-info has not resolved to a
-PermID. On that generation the terminal and the CDT dashboard's own
-`lifecycle.py` agree on the status of all 4,003 instruments.
+CDT gives **76 companies** debt (on the 2026-12-04 CDT generation, run
+`20261204T070149319531Z`, built 2026-12-04), carrying 3,701 instrument rows.
+2,319 are open and counted in `debtCount`: 1,263 active (1,145 `Active`, 85
+`Active - expected`, 33 `Active - likely`), 47 `Announced`, and 1,009
+`Unknown`. 1,382 are closed and ship hidden by default: `Closed - expected`
+680, `Closed - repaid` 324, `Closed - exchanged` 136, `Closed - terminated`
+129, `Closed - superseded` 111, `Closed - defaulted` 2. Rows count per company
+page: 143 instruments sit on more than one page because the companies share a
+registrant CIK, so the rows cover 3,558 distinct instruments (2,218 open, 1,340
+closed). Another 457 instruments belong to 8 CIKs that company-info has not
+resolved to a PermID. On the same inputs the open rows are identical to the
+build before closed instruments shipped (issue #83), which excluded the 1,340.
 
 Shareholders is the highest-coverage section: **7,211 of 18,631** companies
 carry holdings, **1,701,003** in total, resolved from the ~1.7M of 2.2M raw rows

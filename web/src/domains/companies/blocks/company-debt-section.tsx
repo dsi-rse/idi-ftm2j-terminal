@@ -235,8 +235,27 @@ function DebtTable({
   const [openParties, setOpenParties] = useState<
     ReadonlySet<CurrentCommercialDebt>
   >(() => new Set());
+  /**
+   * Closed instruments ship but start hidden, as on the CDT dashboard, whose
+   * tables open on live and upcoming debt. The line under the table is the
+   * only control. Local to each table, like the search, so the inline and
+   * expanded views keep their own setting.
+   */
+  const [showClosed, setShowClosed] = useState(false);
 
-  const filtered = useMemo(() => filterDebt(debt, query), [debt, query]);
+  const matched = useMemo(() => filterDebt(debt, query), [debt, query]);
+  // Closed instruments the search matched: the number the line under the
+  // table reports whether they are hidden or shown. Counted after the search
+  // so the line never promises rows "Show" won't bring.
+  const closedCount = useMemo(
+    () => matched.filter((instrument) => instrument.closed).length,
+    [matched],
+  );
+  const filtered = useMemo(
+    () =>
+      showClosed ? matched : matched.filter((instrument) => !instrument.closed),
+    [matched, showClosed],
+  );
   const sorted = useMemo(() => sortDebt(filtered, sort), [filtered, sort]);
   const totalPages = Math.max(1, Math.ceil(sorted.length / pageSize));
   const currentPage = Math.min(page, totalPages);
@@ -249,6 +268,11 @@ function DebtTable({
       if (!next.delete(instrument)) next.add(instrument);
       return next;
     });
+
+  const changeShowClosed = (next: boolean) => {
+    setShowClosed(next);
+    setPage(1);
+  };
 
   const toggle = (key: SortKey) =>
     setSort((prev) =>
@@ -277,7 +301,8 @@ function DebtTable({
       </Table.Toolbar>
       {/* Widths are set here so sorting cannot reflow the columns (see
           `Table`). Status and Ends hold short values (mostly "Active" or
-          "Announced"; a date over its kind); Instrument and Parties, the long
+          "Announced", though "Closed - superseded" takes two lines; a date
+          over its kind); Instrument and Parties, the long
           ones, share the rest. The fixed columns add up to 560px, so the
           minimum (896px) leaves those two 168px each; below it the table
           scrolls sideways rather than squeezing them. */}
@@ -311,7 +336,11 @@ function DebtTable({
         <Table.Body>
           {visible.length === 0 ? (
             <Table.Empty colSpan={7}>
-              No debt instruments match your search.
+              {/* With no search, an empty table means every instrument is
+                  closed and hidden; the line below offers them. */}
+              {query.trim()
+                ? "No debt instruments match your search."
+                : "No active debt instruments."}
             </Table.Empty>
           ) : (
             visible.map((instrument, i) => {
@@ -341,7 +370,9 @@ function DebtTable({
                     primary={
                       <span
                         className={cn(
-                          instrument.status === "Unknown" && "text-muted",
+                          (instrument.status === "Unknown" ||
+                            instrument.closed) &&
+                            "text-muted",
                         )}
                       >
                         {instrument.status}
@@ -400,14 +431,44 @@ function DebtTable({
           )}
         </Table.Body>
       </Table>
-      {totalPages > 1 ? (
-        <Table.Footer>
-          <Pagination
-            variant="subtle"
-            currentPage={currentPage}
-            totalPages={totalPages}
-            onPageChange={setPage}
-          />
+      {closedCount > 0 || totalPages > 1 ? (
+        <Table.Footer
+          className={cn(
+            "flex-wrap gap-x-4 gap-y-2",
+            closedCount > 0 && "justify-between",
+          )}
+        >
+          {closedCount > 0 ? (
+            // Modelled on the CDT dashboard's line under its tables, and the
+            // only way to show or hide closed instruments. Both states read
+            // the same way and give the count, so a reader always knows the
+            // closed instruments exist.
+            <p className={cn("type-caption m-0")}>
+              {closedCount.toLocaleString("en-US")} closed{" "}
+              {closedCount === 1 ? "instrument" : "instruments"}{" "}
+              {showClosed ? "shown." : "hidden."}{" "}
+              <button
+                type="button"
+                aria-pressed={showClosed}
+                onClick={() => changeShowClosed(!showClosed)}
+                className={cn(
+                  "type-caption cursor-pointer underline",
+                  "hover:text-foreground rounded-control",
+                  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+                )}
+              >
+                {showClosed ? "Hide" : "Show"}
+              </button>
+            </p>
+          ) : null}
+          {totalPages > 1 ? (
+            <Pagination
+              variant="subtle"
+              currentPage={currentPage}
+              totalPages={totalPages}
+              onPageChange={setPage}
+            />
+          ) : null}
         </Table.Footer>
       ) : null}
     </div>
@@ -415,12 +476,15 @@ function DebtTable({
 }
 
 const INFO_COPY =
-  "Commercial debt instruments disclosed in this company's 8-K and 6-K filings, one row per instrument. Each instrument name links to its page on the Commercial Debt Tracker, and each filing date to the filing it was extracted from. Parties are everyone the filings name other than the borrower, with their role. Statuses follow the Commercial Debt Tracker's own definitions. Instruments the filings show closed — matured, repaid, terminated, exchanged, defaulted, or superseded — are excluded, and private debt never disclosed in an 8-K or 6-K does not appear at all.";
+  "Commercial debt instruments mentioned in this company's 8-K and 6-K filings from 2016 to the present, one row per instrument. Each instrument name links to its page on the Commercial Debt Tracker, and each filing date to the filing it was extracted from. Parties are everyone the filings name other than the borrower, with their role. Statuses follow the Commercial Debt Tracker's own definitions. Closed instruments — matured, repaid, terminated, exchanged, defaulted, or superseded — are hidden by default; use Show in the line under the table to see them. Private debt never disclosed in an 8-K or 6-K does not appear at all.";
 
 /**
- * The count line under the section title: how many instruments, and when the
- * most recent of them was filed. The status split is left to the Status
- * column; spelled out here it made the line too long to take in at a glance.
+ * The count line under the section title: how many instruments are active, and
+ * when the most recent of them was filed. "Active" here means not closed, and
+ * both numbers describe only those, so the line stays true whichever way the
+ * closed instruments are shown or hidden and matches the Overview stat. The status split is
+ * left to the Status column; spelled out here it made the line too long to take
+ * in at a glance.
  *
  * The date is the latest of many. Unlike the subsidiaries section, whose rows
  * all come from one filing, a company's debt is assembled from every 8-K that
@@ -428,19 +492,24 @@ const INFO_COPY =
  * the section and the per-row "Filed on" column carries the rest.
  */
 function subtitle(debt: CurrentCommercialDebt[]): string {
-  const latest = debt.reduce(
+  const active = debt.filter((instrument) => !instrument.closed);
+  if (active.length === 0) return "0 active";
+  const latest = active.reduce(
     (newest, instrument) =>
       instrument.asOf > newest ? instrument.asOf : newest,
     "",
   );
-  const instruments = `${debt.length} instrument${debt.length === 1 ? "" : "s"}`;
-  return `${instruments} · latest filed on ${latest}`;
+  return `${active.length.toLocaleString("en-US")} active · latest filed on ${latest}`;
 }
 
 /**
  * The "Commercial Debt" section: searchable, paginated table of the debt
  * instruments a company disclosed in its 8-K filings. Inline view paginates
  * 5-per-page; the fullscreen view paginates 15-per-page.
+ *
+ * Closed instruments are in `debt` but hidden until the reader turns on Show
+ * closed; a company whose instruments are all closed still gets the table, so
+ * "Show" can be reached, rather than the empty card.
  *
  * Instrument name leads rather than lender, which is the reverse of the original
  * design. Every instrument has a name and most name no lender, so leading with
@@ -458,12 +527,10 @@ export function CompanyDebtSection({ company }: CompanyDebtSectionProps) {
         info={INFO_COPY}
       >
         <p className={cn("type-body m-0")}>
-          No commercial debt instrument is in scope for this company. Instruments
-          are extracted from 8-K and 6-K filings, and only those the filings do
-          not show closed are listed — a company with no such debt disclosure,
-          or whose disclosed instruments have all matured, been repaid, or been
-          superseded, appears here. Debt raised privately or never disclosed in
-          an 8-K or 6-K is not covered.
+          No commercial debt instrument was found for this company. Instruments
+          are extracted from 8-K and 6-K filings made from 2016 to the present,
+          so debt raised privately or never disclosed in an 8-K or 6-K is not
+          covered.
         </p>
       </SectionCard>
     );

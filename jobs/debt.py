@@ -165,11 +165,11 @@ def debt_status_label(status: InstrumentStatus) -> str:
     """How a rendered status reads -- the CDT dashboard's `formatStatus`.
 
     Args:
-        status: A status outside `DEBT_CLOSED_STATUSES`.
+        status: Any status `derive_debt_statuses` returned, open or closed.
 
     Returns:
         A member of the `status` union in `web/src/types/domain.ts`, such as
-        `"Active"`, `"Active - likely"`, or `"Unknown"`.
+        `"Active"`, `"Active - likely"`, `"Closed - repaid"`, or `"Unknown"`.
 
     Raises:
         `RuntimeError` if `lifecycle.py` returned a status, or a status and
@@ -294,9 +294,9 @@ def require_renderable_citations(
     resolved to a PermID renders nowhere -- 14 of them today across 9 CIKs, a
     bucket that grows whenever CDT covers a company the PermID mapping does not
     yet -- and failing the whole build over a row no reader can reach trades the
-    site for a rule about invisible data. Closed instruments -- matured, repaid,
-    superseded, and the rest of `DEBT_CLOSED_STATUSES` -- are outside the mask
-    for the same reason.
+    site for a rule about invisible data. Closed instruments are inside the mask:
+    they ship, hidden until the reader asks for them, and a hidden row that
+    throws on prerender breaks the page just the same.
 
     Those rows still get reported. A processor-run mismatch that lands only on
     unrenderable instruments is worth knowing about before it lands on a
@@ -336,8 +336,8 @@ def require_renderable_citations(
     if hidden.any():
         logger.warning(
             "%d debt instruments resolved no 8-K url or no parseable filing "
-            "date, but none of them renders -- their CIK has no company page, or "
-            "they are closed -- so the build continues. This is "
+            "date, but none of them renders -- their CIK has no company page -- "
+            "so the build continues. This is "
             "still a sign the three CDT files are not from one processor run. "
             "Sample debt_instrument_id: %s",
             int(hidden.sum()),
@@ -346,13 +346,18 @@ def require_renderable_citations(
 
 
 def build_debt_instrument(
-    row: pd.Series, status: str, run_date: str, logger: logging.Logger
+    row: pd.Series,
+    status: str,
+    closed: bool,
+    run_date: str,
+    logger: logging.Logger,
 ) -> dict:
     """Builds one CurrentCommercialDebt from a resolved instrument row.
 
     Args:
         row: One row of `resolve_debt_documents` output.
         status: The instrument's status label, from `debt_status_label`.
+        closed: Whether the status is one of `DEBT_CLOSED_STATUSES`.
         run_date: ISO-8601 date this build ran, used as `lastAccessed`.
         logger: A standard logger instance.
 
@@ -409,6 +414,9 @@ def build_debt_instrument(
         # than a maturity. Status already reads it; this lets the row show it.
         "commitmentEndDate": parse_iso_date(row["commitment_termination_date"]),
         "status": status,
+        # What the frontend filters on, so it never parses `status` to decide
+        # whether a row is hidden by default.
+        "closed": closed,
     }
 
 
@@ -425,14 +433,16 @@ def attach_commercial_debt(
 
     Mutates `companies` in place, filling `currentCommercialDebt`.
 
-    Scope is the CDT dashboard's lifecycle, not an end-date cutoff: every
-    instrument `derive_debt_statuses` does not call closed renders, labelled
-    with its status. That departs from the FTM2J tech spec, which admits an
-    instrument only when its end date is in the future and so would discard the
-    majority whose filings state none. Closed instruments -- matured, repaid,
-    terminated, exchanged, defaulted, or superseded -- are excluded, as the
-    spec requires; the terminal and the dashboard agree on which those are
-    because both run the same `lifecycle.py`.
+    Every instrument whose CIK has a company page ships, labelled with its
+    CDT dashboard status and flagged `closed` when that status is in
+    `DEBT_CLOSED_STATUSES` -- matured, repaid, terminated, exchanged,
+    defaulted, or superseded. The frontend hides closed instruments until the
+    reader turns them on, as the dashboard does, and `debtCount` counts only
+    the open ones. That departs from the FTM2J tech spec, which admits an
+    instrument only when its end date is in the future: IDI asked for closed
+    instruments to stay reachable (issue #83). The terminal and the dashboard
+    agree on which instruments are closed because both run the same
+    `lifecycle.py`.
 
     Args:
         companies: `Company` records, each carrying a `registrants` list.
@@ -465,10 +475,10 @@ def attach_commercial_debt(
     # processor has no data for these companies". Same failure class as the
     # corporate-structure join, and the same response.
     #
-    # Deliberately not "no company ended up with debt": every instrument being
-    # filtered out as closed is a legitimate outcome for a small
-    # dataset, and conflating it with a padding bug makes the guard fire on
-    # correct input.
+    # Deliberately not "no company ended up with debt": a small dataset may
+    # legitimately match no company's registrants on purpose (a fixture, a
+    # partial sync), and conflating that with a padding bug is the job of the
+    # check below, not of a count.
     if len(resolved) and not known_cik.any():
         raise RuntimeError(
             "The CDT CIK join matched no companies. Sample instrument CIK: "
@@ -481,20 +491,22 @@ def attach_commercial_debt(
     status_of = resolved["debt_instrument_id"].map(lambda value: statuses[str(value)])
     closed = status_of.map(lambda status: status.status in DEBT_CLOSED_STATUSES)
 
-    # The set that reaches a page, and so the set that must be citable. Unknown
-    # CIKs were previously built and then dropped by the loop below, which read
-    # only its own registrants -- the output is the same, but the citation guard
-    # now covers exactly what ships rather than the whole file.
-    renders = known_cik & ~closed
+    # The set that reaches a page, and so the set that must be citable: every
+    # instrument with a company page, closed ones included, since they ship
+    # too. Unknown CIKs are built nowhere, so the citation guard covers exactly
+    # what ships rather than the whole file.
+    renders = known_cik
     require_renderable_citations(resolved, renders, logger)
 
     in_scope = resolved[renders]
     labels = [debt_status_label(status) for status in status_of[renders]]
 
     by_cik: dict[str, list[dict]] = {}
-    for (_, row), status in zip(in_scope.iterrows(), labels, strict=True):
+    for (_, row), status, is_closed in zip(
+        in_scope.iterrows(), labels, closed[renders], strict=True
+    ):
         by_cik.setdefault(row["cik"], []).append(
-            build_debt_instrument(row, status, run_date, logger)
+            build_debt_instrument(row, status, bool(is_closed), run_date, logger)
         )
 
     matched = 0
@@ -514,40 +526,34 @@ def attach_commercial_debt(
         company["currentCommercialDebt"] = instruments
         matched += 1
 
-    # Counted off the records rather than off `labels`, which also holds
-    # instruments belonging to a CIK that no company page covers. Reporting those
-    # as attached would overstate coverage by exactly the rows that went nowhere.
+    # Counted off the records rather than off `labels`, so the numbers describe
+    # what shipped, and split by `closed` because only the open ones are
+    # counted on the site (`debtCount`, the Overview stat, the landing page).
     attached = Counter(
         instrument["status"]
         for company in companies
         for instrument in company["currentCommercialDebt"]
     )
+    open_count = sum(
+        not instrument["closed"]
+        for company in companies
+        for instrument in company["currentCommercialDebt"]
+    )
     logger.info(
-        "Attached %d debt instruments to %d of %d companies; %d have no "
-        "in-scope commercial debt. By status: %s.",
+        "Attached %d debt instruments to %d of %d companies (%d open, %d closed "
+        "and hidden by default); %d have no commercial debt. By status: %s.",
         attached.total(),
         matched,
         len(companies),
+        open_count,
+        attached.total() - open_count,
         len(companies) - matched,
         _format_counts(attached),
     )
-
-    # Exclusions are reported over the population that could have been rendered
-    # -- instruments whose CIK has a company page -- so the numbers add up
-    # against the attached count above rather than against the whole file.
-    excluded = Counter(
-        f"{status.status} - {status.subtype}" if status.subtype else status.status
-        for status in status_of[known_cik & closed]
-    )
     logger.info(
-        "Excluded %d closed instruments of those whose CIK has a company page, "
-        "as of %s: %s. A further %d in-scope instruments belong to %d CIKs "
-        "that company-info has not resolved to a PermID, so they are not "
-        "rendered anywhere.",
-        excluded.total(),
-        run_date,
-        _format_counts(excluded) or "none",
-        int((~known_cik & ~closed).sum()),
+        "A further %d debt instruments belong to %d CIKs that company-info has "
+        "not resolved to a PermID, so they are not rendered anywhere.",
+        int((~known_cik).sum()),
         resolved.loc[~known_cik, "cik"].nunique(),
     )
 
