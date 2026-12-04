@@ -232,12 +232,13 @@ Populates `Company.currentCommercialDebt`:
 | `endDate` | `debt-instruments.maturity_date` |
 | `commitmentEndDate` | `debt-instruments.commitment_termination_date` |
 | `status` | the CDT dashboard's `lifecycle.py`, run against the build date (see below) |
+| `closed` | `status` is `closed` or `expected_closed` (`DEBT_CLOSED_STATUSES`) |
 | `asOf` | `items.date` (the filing date) |
 | `sources[].name` | `items.form_type` + `items.item`: `SEC 8-K Item 1.01`, or `SEC 6-K` |
 | `sources[].url` | `items.url`, verbatim |
 | `sources[].lastAccessed` | the pipeline run date |
 | (join key) | `debt-instruments.cik`, zero-padded |
-| (scope filter) | `status`: closed and expected-closed instruments are excluded |
+| (scope filter) | none on status: closed instruments ship, flagged `closed`, and the frontend hides them by default |
 
 **Status is the CDT dashboard's, not the terminal's.** `lifecycle.py` is a
 verbatim copy of the dashboard publisher's module (the header names the
@@ -250,10 +251,15 @@ event among the mentions (repaid, terminated, exchanged, defaulted,
 announced), planned retirements and closings in `dates_json`, amendment
 lineage (`is_lineage_head`, `superseded_by_debt_instrument_id`), and retirement
 pointers (`retired_by_debt_instrument_ids`, which no longer close an instrument
-whose retirement is dated ahead). `closed` and `expected_closed` are excluded;
-the rest render, labelled as the dashboard labels them — `Announced`,
-`Active`, `Active - likely`, `Active - expected`, or `Unknown`. A split parent
-is not closed by its split, on either site.
+whose retirement is dated ahead). Every status ships, labelled as the
+dashboard labels it — `Announced`, `Active`, `Active - likely`,
+`Active - expected`, `Unknown`, and for closed instruments `Closed - expected`
+or `Closed - <cause>` (`terminated`, `repaid`, `exchanged`, `defaulted`,
+`superseded`). `closed` and `expected_closed` set `closed: true`; the Debt
+section hides those rows until the reader clicks "Show" under the table, as the
+dashboard hides every `Closed*` status by default, and `debtCount` in the
+index counts only the open ones. A split parent is not closed by its split, on
+either site.
 
 Do not edit `lifecycle.py`. Two things about pandas would break it, and both
 are handled in `debt.py` instead: a missing cell is `NaN`, which is truthy, so
@@ -389,6 +395,15 @@ would silently discard that majority. Instead the build runs the dashboard's
 date as active once it has started, and as `Unknown` when nothing is dated at
 all. Every row shows its status and the date its filing was made, so the
 reader can judge how current it is.
+
+**Closed instruments ship; they are hidden, not dropped.** Until issue #83 the
+build excluded `closed` and `expected_closed` instruments, as the spec asks.
+IDI asked for them to stay reachable, so they now reach the page flagged
+`closed` and the frontend hides them by default — the CDT dashboard's own
+default. Everything that counts debt (`debtCount`, the Overview stat, the
+landing page's total) counts open instruments only, so the numbers match what
+a reader first sees. Because closed rows ship, `require_renderable_citations`
+covers them too: a closed instrument with no url or date fails the build.
 
 **`lastAccessed` on a debt citation is the build date, and `asOf` is the filing
 date.** They are different facts and neither substitutes for the other. Nothing in

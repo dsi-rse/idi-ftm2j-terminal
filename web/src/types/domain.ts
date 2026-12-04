@@ -406,22 +406,37 @@ export type CurrentCommercialDebt = CitedEntity &
      *   its expected end still ahead, so it most likely started.
      * - `Active - expected` — a planned start date has passed, unconfirmed.
      * - `Unknown` — nothing dated and no decisive event in the filings.
-     *
-     * There is no closed variant: closed instruments (matured, repaid,
-     * terminated, exchanged, defaulted, superseded) are filtered out in the
-     * pipeline and never reach the frontend.
+     * - `Closed - terminated`, `Closed - repaid`, `Closed - exchanged`,
+     *   `Closed - defaulted` — a later filing records that end.
+     * - `Closed - superseded` — a later amendment replaced this version.
+     * - `Closed - expected` — every end date has passed with nothing recorded,
+     *   so it has most likely matured.
      *
      * Stored rather than derived in the view because it is decided at build
-     * time against the build date, in the same place the filter is applied.
-     * Recomputing it in the browser would evaluate "today" at a different
-     * moment than the filter did.
+     * time against the build date, together with `closed`. Recomputing it in
+     * the browser would evaluate "today" at a different moment than the
+     * pipeline did.
      */
     status:
       | "Announced"
       | "Active"
       | "Active - likely"
       | "Active - expected"
-      | "Unknown";
+      | "Unknown"
+      | "Closed - terminated"
+      | "Closed - repaid"
+      | "Closed - exchanged"
+      | "Closed - defaulted"
+      | "Closed - superseded"
+      | "Closed - expected";
+    /**
+     * True when `status` is one of the `Closed - …` labels: the instrument is no
+     * longer a live obligation. Closed instruments ship so a reader can turn
+     * them on, but the Debt section hides them by default, as the CDT
+     * dashboard does, and every debt count (`debtCount`, the Overview stat, the
+     * landing total) leaves them out. Filter on this rather than on the label.
+     */
+    closed: boolean;
   };
 
 // ---------------------------------------------------------------------------
@@ -617,8 +632,9 @@ export type Company = CitedEntity & {
   currentCorporateRelationships: CurrentCorporateRelationship[];
   /**
    * Commercial debt instruments disclosed in this company's 8-K and 6-K filings,
-   * excluding those the filings show closed. A snapshot rather
-   * than a date range — see {@link CurrentCommercialDebt}.
+   * closed ones included and flagged by `closed` — the Debt section hides them
+   * by default. A snapshot rather than a date range — see
+   * {@link CurrentCommercialDebt}.
    */
   currentCommercialDebt: CurrentCommercialDebt[];
   /**

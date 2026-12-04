@@ -55,12 +55,17 @@ function subsidiariesGateway(company: Company): Gateway {
  * number the data actually supports.
  */
 function debtGateway(company: Company): Gateway {
-  const debt = company.currentCommercialDebt;
+  // Open instruments only. Closed ones ship but the Debt section hides them by
+  // default, so this matches what the section first shows, the index
+  // `debtCount`, and the landing page's total.
+  const open = company.currentCommercialDebt.filter(
+    (instrument) => !instrument.closed,
+  ).length;
   return {
     section: "debt",
     kicker: "Commercial Debt",
-    unit: debt.length === 1 ? "Instrument disclosed" : "Instruments disclosed",
-    value: debt.length.toLocaleString("en-US"),
+    unit: open === 1 ? "Instrument disclosed" : "Instruments disclosed",
+    value: open.toLocaleString("en-US"),
   };
 }
 
