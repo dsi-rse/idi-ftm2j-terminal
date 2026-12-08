@@ -21,6 +21,53 @@ type CompanySubsidiariesSectionProps = {
 
 const SUBSIDIARIES_PER_PAGE = 10;
 
+/** Reg S-K Item 601(b)(21), the rule that says what an Exhibit 21 must list. */
+const EXHIBIT_21_RULE_URL =
+  "https://www.ecfr.gov/current/title-17/section-229.601#p-229.601(b)(21)";
+
+/** Reg S-X Rule 1-02(w), the SEC's definition of a significant subsidiary. */
+const SIGNIFICANT_SUBSIDIARY_URL =
+  "https://www.ecfr.gov/current/title-17/section-210.1-02#p-210.1-02(w)";
+
+const RULE_LINK_CLASS = "underline hover:text-foreground";
+
+/**
+ * The info body. The second half says why a list can be short: the rule asks
+ * for all subsidiaries but lets a company omit those that, considered in the
+ * aggregate as a single subsidiary, would not be significant under Reg S-X
+ * Rule 1-02(w), and many large filers keep only a handful. The omission is
+ * judged on the omitted group as a whole, not each subsidiary alone, which is
+ * what "in aggregate" carries. "Investment" stands in for 1-02(w)'s investment
+ * test; the link has the exact tests. Form 20-F's Exhibit 8 carries the same
+ * omission, so one passage covers both.
+ */
+const INFO_COPY = (
+  <>
+    Subsidiaries listed in this company&apos;s most recent Exhibit 21 (10-K) or
+    Exhibit 8 (20-F) in our data.{" "}
+    <a
+      href={EXHIBIT_21_RULE_URL}
+      target="_blank"
+      rel="noreferrer"
+      className={cn(RULE_LINK_CLASS)}
+    >
+      The SEC requires
+    </a>{" "}
+    a company to list all of its subsidiaries, but it may omit smaller ones that
+    in aggregate would not count as a{" "}
+    <a
+      href={SIGNIFICANT_SUBSIDIARY_URL}
+      target="_blank"
+      rel="noreferrer"
+      className={cn(RULE_LINK_CLASS)}
+    >
+      significant subsidiary
+    </a>
+    . A subsidiary is significant if it makes up more than 10% of the
+    company&apos;s assets, income, or investment.
+  </>
+);
+
 /**
  * A row in the rendered subsidiaries list. The registrant is depth 0 and every disclosed
  * subsidiary is depth 1: Exhibit 21 as the corporate-structure processor emits
@@ -184,8 +231,9 @@ export function CompanySubsidiariesSection({ company }: CompanySubsidiariesSecti
       <SectionCard
         id="subsidiaries"
         title="Subsidiaries"
-        subtitle="No disclosed subsidiaries"
-        info="Subsidiaries come from Exhibit 21 of a 10-K or Exhibit 8 of a 20-F."
+        // No subtitle: the body already says no disclosure is available, and
+        // a "No disclosed subsidiaries" line above it said the same thing.
+        info={INFO_COPY}
       >
         <p className="type-body m-0">
           No subsidiary disclosure is available for this company. Subsidiaries
@@ -246,7 +294,7 @@ export function CompanySubsidiariesSection({ company }: CompanySubsidiariesSecti
       // at both ends of the section. Subsidiaries, not entities, so it matches
       // the Overview's count: the registrant heads the list but is not one.
       subtitle={plural(subsidiaryCount, "subsidiary", "subsidiaries")}
-      info="Subsidiaries listed in this company's most recent Exhibit 21 (10-K) or Exhibit 8 (20-F) in our data, as of the filing date shown. Subsidiary names and jurisdictions are reproduced as filed."
+      info={INFO_COPY}
       source={<SubsidiarySources company={company} relationships={relationships} />}
       expanded={
         <div className="max-w-3xl mx-auto">
