@@ -1,7 +1,8 @@
 import { Metadata } from "next";
 
-import { Article } from "@/blocks";
+import { Article, ContentsSidebar, type ContentsEntry } from "@/blocks";
 import { StandardPageLayout } from "@/layouts";
+import { formatCitation } from "@/lib/format-citation";
 
 /**
  * Metadata for the "About" page.
@@ -9,88 +10,83 @@ import { StandardPageLayout } from "@/layouts";
 export const metadata: Metadata = {
   title: "About | FTM2J Terminal | Inclusive Development International",
   description:
-    "Trace the subsidiaries, shareholders, and commercial debt of publicly-traded companies.",
+    "What FTM2J is, how to use it, and who built it: a free database tracing the subsidiaries, shareholders, and commercial debt of publicly traded companies.",
 };
+
+/**
+ * The Commercial Debt Tracker has only a development deployment so far; the
+ * footer links the same address. Swap in the production URL once it exists.
+ */
+const COMMERCIAL_DEBT_TRACKER_URL =
+  "https://commercial-debt-tracker-dashboard-dev.uchicago-dsi-account.workers.dev/";
+
+/**
+ * The page's table of contents, shown in the side rail. Each id matches a
+ * section or subsection below, so a renamed heading needs its entry here
+ * renamed too.
+ */
+const CONTENTS: ContentsEntry[] = [
+  { id: "about-ftm2j", label: "About FTM2J" },
+  {
+    id: "how-to-use",
+    label: "How to use FTM2J",
+    children: [
+      { id: "using-the-site", label: "Using the site" },
+      { id: "company-page", label: "The company page" },
+    ],
+  },
+  { id: "mission", label: "Our mission" },
+  { id: "cite", label: "How to cite" },
+];
 
 /**
  * The "About" page.
  */
 export default function AboutPage() {
   return (
-    <StandardPageLayout narrow>
+    <StandardPageLayout narrow sidebar={<ContentsSidebar entries={CONTENTS} />}>
       {/** ARTICLE */}
       <Article id="about">
         {/** HEADER */}
         <Article.Header accentBar>
           <Article.Header.Eyebrow>About</Article.Header.Eyebrow>
-          <Article.Header.Title>Follow the money to justice</Article.Header.Title>
+          <Article.Header.Title>
+            Following the money to justice
+          </Article.Header.Title>
           <Article.Header.Lead>
-            FTM2J brings scattered corporate disclosures into one navigable
-            structure, making it possible to understand the entities behind
-            extraction, trade, and finance.
+            FTM2J brings together scattered corporate disclosures to reveal the
+            relationships that connect a company to its subsidiaries, its
+            shareholders, and the banks that finance it.
           </Article.Header.Lead>
         </Article.Header>
 
         {/** BODY */}
         <Article.Body>
-          {/** MISSION */}
-          <Article.Body.Section>
-            <Article.Body.Section.Title>Our mission</Article.Body.Section.Title>
+          {/** ABOUT FTM2J */}
+          <Article.Body.Section id="about-ftm2j">
+            <Article.Body.Section.Title>About FTM2J</Article.Body.Section.Title>
             <Article.Body.Section.Paragraph>
-              Corporate accountability begins with knowing who is responsible.
-              Ownership is often deliberately obscured across holding companies,
-              offshore vehicles, and layered subsidiaries. FTM2J assembles the
-              public record into a connected map so that responsibility can be
-              traced from a local operation to the companies behind it.
+              FTM2J is a free, open research database that includes publicly
+              traded companies. It consolidates information about companies
+              whose details are spread across separate filings or hidden in
+              dense filing text into one unified view. All data is drawn from
+              public sources, primarily filings with the US Securities and
+              Exchange Commission (SEC).
             </Article.Body.Section.Paragraph>
             <Article.Body.Section.Paragraph>
-              The database is built for investigative journalists, civil-society
-              researchers, legal teams, and the communities most affected by the
-              activities of these companies.
-            </Article.Body.Section.Paragraph>
-          </Article.Body.Section>
-
-          {/** WHO WE ARE */}
-          <Article.Body.Section>
-            <Article.Body.Section.Title>Who we are</Article.Body.Section.Title>
-            <Article.Body.Section.Paragraph>
-              FTM2J is a free, publicly accessible research tool, developed by
-              Inclusive Development International in collaboration with the
-              University of Chicago Data Science Institute. It is maintained by
-              a small team of data engineers, analysts, and regional
-              specialists, with contributions from a network of partner
-              organizations.
+              FTM2J is designed to be a resource for investigative journalists,
+              researchers, legal teams, and communities adversely affected by
+              corporate activity: anyone who needs to understand who is behind a
+              project, who profits from it, and who pays for it.
             </Article.Body.Section.Paragraph>
             <Article.Body.Section.Paragraph>
-              Inclusive Development International supports communities around
-              the world to defend their rights and resources in the face of
-              harmful corporate activities and internationally financed
-              development projects, and we fight for a more just and equitable
-              global economy. We are working toward a world in ecological
-              balance, in which communities and individuals determine their own
-              development paths, and businesses respect their human rights and
-              environmental responsibilities.
-            </Article.Body.Section.Paragraph>
-          </Article.Body.Section>
-
-          {/** WHAT THE DATA COVERS */}
-          <Article.Body.Section>
-            <Article.Body.Section.Title>
-              What the data covers
-            </Article.Body.Section.Title>
-            <Article.Body.Section.Paragraph>
-              The current release covers every publicly-traded company the
-              company-information source resolves &mdash; the landing page
-              carries the live count &mdash; and coverage differs sharply by
-              dataset rather than being uniform across them. Roughly a third
-              have subsidiaries listed from their Exhibit&nbsp;21 or Exhibit&nbsp;8
-              disclosures; a
-              smaller share have commercial-debt instruments extracted from
-              their 8-K and 6-K filings; and institutional and pension-fund
-              shareholdings are attached wherever a holder&rsquo;s disclosures
-              resolve to the company. Every company page states what it does and
-              does not have, and coverage expands as new filings are reconciled
-              into the graph.
+              FTM2J is built from filings that companies and investors have been
+              required to disclose, so coverage can vary between companies. For
+              more details about the dataset, see our{" "}
+              <Article.Body.Link href="/methodology">
+                Methodology
+              </Article.Body.Link>{" "}
+              page.
             </Article.Body.Section.Paragraph>
             <Article.Body.Section.Callout>
               FTM2J is an independent research project. Inclusion of a company
@@ -98,106 +94,232 @@ export default function AboutPage() {
             </Article.Body.Section.Callout>
           </Article.Body.Section>
 
-          {/** HOW THE DATA IS BUILT (formerly the Methodology page) */}
-          <Article.Body.Section>
+          {/** HOW TO USE FTM2J */}
+          <Article.Body.Section id="how-to-use">
             <Article.Body.Section.Title>
-              How the data is built
+              How to use FTM2J
             </Article.Body.Section.Title>
             <Article.Body.Section.Paragraph>
-              Records are drawn from regulatory filings, corporate registries,
-              securities disclosures (including Exhibit&nbsp;21 subsidiary
-              lists and 13-F holdings), and established commercial ownership
-              datasets. Each data point retains a citation back to the document
-              it was derived from.
+              The data in FTM2J is organized by company. Each company has its
+              own page, and everything the database holds about that company is
+              gathered there.
             </Article.Body.Section.Paragraph>
+
+            {/** USING THE SITE */}
+            <Article.Body.Section.Subtitle id="using-the-site">
+              Using the site
+            </Article.Body.Section.Subtitle>
+            <Article.Body.Section.Topic title="Search for a company">
+              <Article.Body.Section.Paragraph>
+                Use the search bar on the home page to find a company. You can
+                search by company name, ticker, or PermID, or by the name of one
+                of its subsidiaries. Searching by subsidiary is useful when you
+                want to know the parent company of a project or a local
+                operator. The results show the parent company, with the matching
+                subsidiary listed beneath it.
+              </Article.Body.Section.Paragraph>
+              <Article.Body.Section.Paragraph>
+                You can return to search from anywhere on the site using the
+                magnifying glass in the navigation bar.
+              </Article.Body.Section.Paragraph>
+            </Article.Body.Section.Topic>
+            <Article.Body.Section.Topic title="Save a company">
+              <Article.Body.Section.Paragraph>
+                Click the star next to a company in the search results to save
+                it for later. Your saved companies and recently viewed companies
+                appear under the <Article.Body.Term>Saved</Article.Body.Term>{" "}
+                and <Article.Body.Term>Recent</Article.Body.Term> tabs in the
+                search panel, so you can easily switch between company pages.
+                These are stored locally in your browser and are never sent to a
+                server.
+              </Article.Body.Section.Paragraph>
+            </Article.Body.Section.Topic>
+            <Article.Body.Section.Topic title="Download the data">
+              <Article.Body.Section.Paragraph>
+                Bulk datasets are available on the{" "}
+                <Article.Body.Link href="/downloads">
+                  Downloads
+                </Article.Body.Link>{" "}
+                page.
+              </Article.Body.Section.Paragraph>
+            </Article.Body.Section.Topic>
+
+            {/** THE COMPANY PAGE */}
+            <Article.Body.Section.Subtitle id="company-page">
+              The company page
+            </Article.Body.Section.Subtitle>
             <Article.Body.Section.Paragraph>
-              In practice, company information &mdash; identity, industry
-              classification, and listing &mdash; is derived from LSEG PermID;
-              company facts such as public float and revenue come from SEC
-              10-K and 20-F filings; subsidiaries come from the SEC
-              Exhibit&nbsp;21 and Exhibit&nbsp;8 lists attached to 10-K and 20-F
-              filings; institutional
-              shareholders come from SEC Form&nbsp;13-F filings and
-              pension-fund disclosures, attached to a company by resolving the
-              security they report to its issuer; and commercial debt is
-              extracted from SEC 8-K material-event filings, and the 6-Ks
-              foreign private issuers file instead, using a custom NLP
-              model.
+              A company page is made up of the sections below. Every data point
+              on the page has a citation that links to the document it was found
+              in. Because FTM2J reproduces what is reported in filings, we
+              recommend checking the original document before citing a specific
+              figure.
             </Article.Body.Section.Paragraph>
+            <Article.Body.Section.CardGrid>
+              <Article.Body.Section.Card title="Overview">
+                <Article.Body.Section.CardItem label="What it shows">
+                  Top-level information about the company, including its ticker
+                  and exchange, headquarters, and industry, along with revenue
+                  and public float for companies that file annual reports with
+                  the SEC.
+                </Article.Body.Section.CardItem>
+                <Article.Body.Section.CardItem label="Why it matters">
+                  You can see the company&rsquo;s size and sector at a glance
+                  before you dig into the rest of its data.
+                </Article.Body.Section.CardItem>
+                <Article.Body.Section.CardItem label="Keep in mind">
+                  Figures are in the reported currency. Revenue and public float
+                  are only shown for companies that file a 10-K or 20-F.
+                </Article.Body.Section.CardItem>
+              </Article.Body.Section.Card>
+
+              <Article.Body.Section.Card title="Subsidiaries">
+                <Article.Body.Section.CardItem label="What it shows">
+                  The name and location of subsidiaries the company listed in
+                  its most recent annual report.
+                </Article.Body.Section.CardItem>
+                <Article.Body.Section.CardItem label="Why it matters">
+                  The list links a local operation to the company that controls
+                  it, and shows where that company has set up subsidiaries.
+                </Article.Body.Section.CardItem>
+                <Article.Body.Section.CardItem label="Keep in mind">
+                  Companies have discretion over what they report, and many
+                  leave out smaller subsidiaries. Our{" "}
+                  <Article.Body.Link href="/methodology#subsidiaries">
+                    Methodology
+                  </Article.Body.Link>{" "}
+                  page explains what they&rsquo;re required to include.
+                </Article.Body.Section.CardItem>
+              </Article.Body.Section.Card>
+
+              <Article.Body.Section.Card title="Shareholders">
+                <Article.Body.Section.CardItem label="What it shows">
+                  The institutions that report owning the company&rsquo;s stock,
+                  including asset managers that file SEC Form&nbsp;13-F and
+                  public pension funds.
+                </Article.Body.Section.CardItem>
+                <Article.Body.Section.CardItem label="Why it matters">
+                  Shareholders have a stake in a company&rsquo;s decisions.
+                  Public pension funds invest on behalf of public employees, and
+                  many have responsible-investment policies.
+                </Article.Body.Section.CardItem>
+                <Article.Body.Section.CardItem label="Keep in mind">
+                  Holdings are reported quarterly, so they are a snapshot rather
+                  than a live position. Individuals and institutions below the
+                  SEC&rsquo;s reporting threshold don&rsquo;t appear.
+                </Article.Body.Section.CardItem>
+              </Article.Body.Section.Card>
+
+              <Article.Body.Section.Card title="Commercial Debt">
+                <Article.Body.Section.CardItem label="What it shows">
+                  Loans, credit facilities, and bonds the company has announced
+                  in SEC filings, with the amount, currency, status, and
+                  involved parties. Each links to its record in the Commercial
+                  Debt Tracker.
+                </Article.Body.Section.CardItem>
+                <Article.Body.Section.CardItem label="Why it matters">
+                  Many banks have adopted environmental and social policies, and
+                  knowing which ones finance a company lets you measure their
+                  lending against those commitments.
+                </Article.Body.Section.CardItem>
+                <Article.Body.Section.CardItem label="Keep in mind">
+                  Debt the filings show as repaid, matured, or otherwise closed
+                  is hidden by default. Use the toggle under the table to show
+                  it.
+                </Article.Body.Section.CardItem>
+              </Article.Body.Section.Card>
+            </Article.Body.Section.CardGrid>
             <Article.Body.Section.Paragraph>
-              Financial figures shown in the company header &mdash; public float
-              and revenue &mdash; come from the company&rsquo;s most recent 10-K
-              or 20-F. Public float is read from the filing&rsquo;s cover page:
-              the market value of shares held by non-affiliates, as of the date
-              the filing gives; it is not market capitalization. Revenue is the
-              total revenue reported in the filing&rsquo;s financial statements
-              for the fiscal year. Figures are reported in the filing&rsquo;s own
-              currency and never converted.
+              At the bottom of the page, an{" "}
+              <Article.Body.Term>Identifiers</Article.Body.Term> section lists
+              the company&rsquo;s IDs in different databases and filings used to
+              construct the page, which are useful for doing further research. A
+              company can have more than one CIK or CUSIP. Our{" "}
+              <Article.Body.Link href="/methodology#identifiers">
+                Methodology
+              </Article.Body.Link>{" "}
+              page explains how these IDs link records to a company.
             </Article.Body.Section.Paragraph>
           </Article.Body.Section>
 
-          {/** HOW SUBSIDIARIES ARE SOURCED */}
-          <Article.Body.Section>
-            <Article.Body.Section.Title>
-              How subsidiaries are sourced
-            </Article.Body.Section.Title>
+          {/** OUR MISSION */}
+          <Article.Body.Section id="mission">
+            <Article.Body.Section.Title>Our mission</Article.Body.Section.Title>
             <Article.Body.Section.Paragraph>
-              Subsidiaries are taken from the list a registrant attaches to its
-              own annual report, and are presented as that filing discloses
-              them. Where a company
-              has filed more than once, only its most recent filing is shown,
-              with the filing date alongside. Subsidiary names are reproduced as
-              filed and are not resolved to company records, so a subsidiary
-              that is itself a registrant elsewhere in the database is not yet
-              linked to it.
+              Communities facing a harmful project may have little leverage over
+              the company running it, but they often find that its parent
+              company, its shareholders, and its lenders are more responsive to
+              public pressure than the operator itself. FTM2J helps advocates
+              find those pressure points by tracing the ownership and financing
+              behind a project, from the operation on the ground to the
+              institutions that own and fund it.
+            </Article.Body.Section.Paragraph>
+            <Article.Body.Section.Paragraph>
+              For guidance on finding those pressure points and using what you
+              find in advocacy, see{" "}
+              <Article.Body.Link href="https://www.followingthemoney.org/">
+                Following the Money to Justice
+              </Article.Body.Link>
+              .
+            </Article.Body.Section.Paragraph>
+            <Article.Body.Section.Paragraph>
+              FTM2J is a collaborative project between Inclusive Development
+              International and the University of Chicago Data Science
+              Institute. It is part of an open-source initiative at the Data
+              Science Institute, and its code is available on{" "}
+              <Article.Body.Link href="https://github.com/dsi-rse/idi-ftm2j-terminal">
+                GitHub
+              </Article.Body.Link>
+              .
+            </Article.Body.Section.Paragraph>
+            <Article.Body.Section.Paragraph>
+              FTM2J is one of a family of IDI tools for following the money:
+            </Article.Body.Section.Paragraph>
+            <Article.Body.Section.List>
+              <Article.Body.Section.ListItem>
+                <Article.Body.Link href="https://debit.inclusivedevelopment.net/">
+                  DeBIT
+                </Article.Body.Link>{" "}
+                tracks investment projects disclosed by development finance
+                institutions.
+              </Article.Body.Section.ListItem>
+              <Article.Body.Section.ListItem>
+                <Article.Body.Link href="https://sharetracker.inclusivedevelopment.net/">
+                  Shareholder Tracker
+                </Article.Body.Link>{" "}
+                shows who holds shares in a given company.
+              </Article.Body.Section.ListItem>
+              <Article.Body.Section.ListItem>
+                <Article.Body.Link href={COMMERCIAL_DEBT_TRACKER_URL}>
+                  Commercial Debt Tracker
+                </Article.Body.Link>{" "}
+                follows the loans and bonds companies take on.
+              </Article.Body.Section.ListItem>
+            </Article.Body.Section.List>
+            <Article.Body.Section.Paragraph>
+              Inclusive Development International supports communities around
+              the world to defend their rights and resources in the face of
+              harmful corporate activities.{" "}
+              <Article.Body.Link href="https://www.inclusivedevelopment.net/">
+                Learn more about IDI
+              </Article.Body.Link>
+              .
             </Article.Body.Section.Paragraph>
           </Article.Body.Section>
 
-          {/** REFRESH CADENCE */}
-          <Article.Body.Section>
-            <Article.Body.Section.Title>
-              Refresh cadence
-            </Article.Body.Section.Title>
+          {/** HOW TO CITE */}
+          <Article.Body.Section id="cite">
+            <Article.Body.Section.Title>How to cite</Article.Body.Section.Title>
             <Article.Body.Section.Paragraph>
-              The site is rebuilt from the latest processed data each time it
-              is deployed, rather than on a fixed schedule. The &ldquo;Last
-              updated&rdquo; date in the footer is the day of the most recent
-              build.
+              If you use FTM2J in your research or reporting, please cite it as
+              follows:
             </Article.Body.Section.Paragraph>
-          </Article.Body.Section>
-
-          {/** LIMITATIONS */}
-          <Article.Body.Section>
-            <Article.Body.Section.Title>
-              Limitations
-            </Article.Body.Section.Title>
-            <Article.Body.Section.Paragraph>
-              Ownership disclosure varies widely by jurisdiction. Where
-              beneficial ownership is not publicly reported, the chain may
-              terminate at the last disclosed entity. FTM2J represents the
-              public record and should be treated as a research starting point
-              rather than a definitive legal determination.
-            </Article.Body.Section.Paragraph>
-            <Article.Body.Section.Paragraph>
-              Private debt, off-balance-sheet vehicles, and beneficial owners
-              below SEC reporting thresholds may not appear. Debt amounts are
-              reproduced as the filing reported them and are not converted
-              between currencies, so figures denominated differently are not
-              comparable and are never totalled; interest rates are not
-              extracted; and a lender, agent, trustee, underwriter, or other
-              party appears only where the filing names it, with a note when
-              the filings mention lenders they do not name.
-              Debt covers instruments mentioned in filings from 2016 to the
-              present. Whether an instrument is announced, active, closed, or
-              of unknown status follows the Commercial Debt Tracker&rsquo;s own
-              definitions, and instruments the filings show matured, repaid, or
-              otherwise closed are listed but hidden by default.
-            </Article.Body.Section.Paragraph>
-            <Article.Body.Section.Callout>
-              Found an error or a missing link? Corrections from researchers
-              and companies are reviewed and, where verified, incorporated into
-              the next refresh.
-            </Article.Body.Section.Callout>
+            {/* The site URL joins the citation once there is a production
+                domain. Without a build date the line drops the "Data as of"
+                clause rather than print a placeholder. */}
+            <Article.Body.Section.Citation>
+              {formatCitation()}
+            </Article.Body.Section.Citation>
           </Article.Body.Section>
         </Article.Body>
       </Article>

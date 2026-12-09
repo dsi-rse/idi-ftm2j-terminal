@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 export function Navbar({ className }: { className?: string }) {
   const links = [
     { href: "/about", label: "About" },
+    { href: "/methodology", label: "Methodology" },
     { href: "/downloads", label: "Downloads" },
   ];
   return (
