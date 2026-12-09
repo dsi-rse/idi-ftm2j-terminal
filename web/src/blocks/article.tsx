@@ -2,6 +2,7 @@ import { CircleAlertIcon, DownloadIcon } from "lucide-react";
 import Link from "next/link";
 import { ComponentPropsWithoutRef, PropsWithChildren } from "react";
 
+import { CopyButton } from "@/components/copy-button";
 import { cn } from "@/lib/utils";
 
 /**
@@ -459,18 +460,21 @@ ArticleSectionListItem.displayName = "Article.Body.Section.ListItem";
 /**
  * A text to copy, such as a suggested citation, set off in the callout's box:
  * the same border, gold edge, padding and type, but no icon, since it is
- * something to use, not a warning. Renders as a `blockquote` tag.
+ * something to use, not a warning. Renders as a `blockquote` tag, with a
+ * button that copies the text. Takes a plain string, so what is copied is
+ * exactly what is shown.
  */
-function ArticleSectionCitation({ children }: PropsWithChildren) {
+function ArticleSectionCitation({ children }: { children: string }) {
   return (
     <blockquote
       className={cn(
-        "rounded-card border border-muted/25 p-4",
+        "flex items-start gap-4 rounded-card border border-muted/25 p-4",
         "type-body text-value text-justified md:text-sm md:text-left",
         BOX_ACCENT_EDGE,
       )}
     >
-      {children}
+      <p className={cn("flex-1")}>{children}</p>
+      <CopyButton text={children} label="citation" className={cn("mt-0.5")} />
     </blockquote>
   );
 }
