@@ -29,10 +29,10 @@ function countTile(value: number | undefined, description: string) {
   return value === undefined
     ? { value: "—", description }
     : {
-      value: formatCountShort(value),
-      title: `${value.toLocaleString("en-US")} ${description}`,
-      description,
-    };
+        value: formatCountShort(value),
+        title: `${value.toLocaleString("en-US")} ${description}`,
+        description,
+      };
 }
 
 /**
@@ -80,17 +80,16 @@ function Header({ stats }: LandingProps) {
     >
       <Article.Header className="flex flex-col gap-4">
         <Article.Header.Eyebrow>
-          Follow the Money to Justice
+          Following the Money to Justice
         </Article.Header.Eyebrow>
         <Article.Header.Title>
           Investigate corporate power through public records.
         </Article.Header.Title>
         <Article.Header.Lead>
           FTM2J is an open research database that traces the subsidiaries,
-          shareholders, and commercial debt of the world’s largest extractive
-          and agribusiness companies — empowering journalists,
-          community advocates, and public citizens to identify powerful actors
-          associated with harmful development projects.
+          shareholders, and commercial debt of the world’s largest companies to
+          empower journalists, community advocates, and public citizens to
+          identify powerful actors associated with harmful development projects.
         </Article.Header.Lead>
         <div className="flex justify-end text-white hover:text-primary hover:cursor-pointer">
           <Link

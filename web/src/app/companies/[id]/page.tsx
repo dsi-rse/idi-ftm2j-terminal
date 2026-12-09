@@ -21,15 +21,6 @@ import { StandardPageLayout, TerminalShell } from "@/layouts";
 import { foldDiacritics } from "@/lib/fold-diacritics";
 import type { Company } from "@/types/domain";
 
-/**
- * Metadata for the "Companies" page.
- */
-export const metadata: Metadata = {
-  title: "Companies | FTM2J Terminal | Inclusive Development International",
-  description:
-    "How FTM2J assembles subsidiary, shareholder, and debt data from primary disclosures.",
-};
-
 export const dynamic = "force-static";
 export const dynamicParams = false;
 
@@ -40,6 +31,21 @@ export async function generateStaticParams() {
 type CompanyPageParams = {
   params: Promise<{ id: string }>;
 };
+
+/**
+ * Metadata for a company page: the company's name leads the tab title, so a
+ * reader with several companies open can tell the tabs apart.
+ */
+export async function generateMetadata({
+  params,
+}: CompanyPageParams): Promise<Metadata> {
+  const { id } = await params;
+  const name = findCompany(id)?.name ?? "Company not found";
+  return {
+    title: `${name} | FTM2J Terminal | Inclusive Development International`,
+    description: `Subsidiaries, shareholders, and commercial debt of ${name}, drawn from public filings.`,
+  };
+}
 
 /**
  * Every sector label for a company, most specific first. Feeds the Pagefind
@@ -104,11 +110,7 @@ function PagefindIndex({ company }: { company: Company }) {
   const sectors = sectorNames(company);
   const subsidiaries = subsidiaryNames(company);
   return (
-    <article
-      data-pagefind-body
-      aria-hidden="true"
-      className="sr-only"
-    >
+    <article data-pagefind-body aria-hidden="true" className="sr-only">
       {/* Indexed, folded. No meta — these are search fodder only. The name
           outweighs the rest so a name match beats an incidental one. */}
       <div>{company.permId}</div>

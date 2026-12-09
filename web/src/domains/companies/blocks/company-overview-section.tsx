@@ -64,7 +64,7 @@ function debtGateway(company: Company): Gateway {
   return {
     section: "debt",
     kicker: "Commercial Debt",
-    unit: open === 1 ? "Instrument disclosed" : "Instruments disclosed",
+    unit: open === 1 ? "Open instrument" : "Open instruments",
     value: open.toLocaleString("en-US"),
   };
 }

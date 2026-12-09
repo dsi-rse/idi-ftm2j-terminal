@@ -1,8 +1,10 @@
 import { Footer as FooterBlock } from "@/blocks";
+import { BUILD_DATE } from "@/lib/format-build-date";
 
 const SITE_MAP_LINKS = [
   { label: "Home", href: "/" },
   { label: "About", href: "/about" },
+  { label: "Methodology", href: "/methodology" },
   { label: "Downloads", href: "/downloads" },
 ];
 
@@ -22,29 +24,6 @@ const TOOL_SUITE_LINKS = [
   },
 ];
 
-const BUILD_DATE_FORMAT = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-  // UTC, not the reader's zone: the label names the day the build ran, which
-  // must read the same for everyone and match between prerender and hydration.
-  timeZone: "UTC",
-});
-
-/**
- * Formats a build timestamp (ISO 8601) as "Mar 6, 2026". Returns `null` for a
- * missing or unparseable value so callers can omit the label rather than show
- * "Invalid Date".
- */
-function formatBuildDate(iso: string | undefined): string | null {
-  if (!iso) return null;
-  const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? null : BUILD_DATE_FORMAT.format(date);
-}
-
-/** The day this site was built; set in `next.config.ts`. */
-const BUILD_DATE = formatBuildDate(process.env.NEXT_PUBLIC_BUILD_TIME);
-
 /**
  * The footer of the FTM2J Terminal site.
  */
@@ -54,10 +33,6 @@ export function Footer() {
       <FooterBlock.Row className="pt-16 pb-6 grid grid-cols-1 gap-12 md:grid-cols-4">
         <FooterBlock.Column justify="left">
           <FooterBlock.Wordmark />
-          <FooterBlock.Tagline>
-            Exposing hidden financial networks. Mapping the money. Demanding
-            accountability.
-          </FooterBlock.Tagline>
           <FooterBlock.LogoImage
             srcLight="/idi-logo-teal.webp"
             srcDark="/idi-logo-white.webp"
@@ -83,9 +58,9 @@ export function Footer() {
           <FooterBlock.SectionTitle>Acknowledgments</FooterBlock.SectionTitle>
           <FooterBlock.Paragraph>
             This project was built by Inclusive Development International in
-            collaboration with the Software Development Core at the University
-            of Chicago Data Science Institute, with financial support from
-            generous benefactors.
+            collaboration with the Research Software Engineering team within the
+            University of Chicago Data Science Institute, with financial support
+            from generous benefactors.
           </FooterBlock.Paragraph>
         </FooterBlock.Column>
 
@@ -122,12 +97,6 @@ export function Footer() {
           <FooterBlock.BlueskyButtonLink href="https://bsky.app/profile/inclusivedevt.bsky.social" />
           <FooterBlock.GitHubButtonLink href="https://github.com/dsi-rse/idi-ftm2j-terminal" />
         </FooterBlock.SocialMediaRow>
-        <div className="flex gap-4">
-          <FooterBlock.LegalLink href="#">Privacy</FooterBlock.LegalLink>
-          <FooterBlock.LegalLink href="#">
-            Terms & Conditions
-          </FooterBlock.LegalLink>
-        </div>
       </FooterBlock.Row>
     </FooterBlock.Root>
   );
