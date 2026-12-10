@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "id": "2026-12-10-11507a0e",
+  "builtAt": "2026-12-10T06:12:44.031Z",
+  "companyCount": 3,
+  "permIds": ["5030853586", "5090714802", "5096331985"],
+  "contentHash": "11507a0e2f5e69d5dfa40a62a1bd7b6ee57e6bcd85c67c9b8431b36fff21c437",
+  "codec": "ZSTD",
+  "changes": {
+    "previousId": "2026-12-03-cba06b57",
+    "added": ["5096331985"],
+    "removed": [],
+    "rowDelta": {
+      "company_info": 1,
+      "subsidiaries": 0,
+      "shareholders": 48,
+      "debt_instruments": 4
+    }
+  },
+  "tables": {
+    "company_info": {
+      "rows": 3,
+      "asOfMin": "2026-12-07",
+      "asOfMax": "2026-12-07",
+      "files": {
+        "csvGz": {
+          "path": "snapshots/2026-12-10-11507a0e/company_info.csv.gz",
+          "bytes": 623,
+          "sha256": "046017ad9484e42f16d239655d680dde40cbb511d926496f4560340b020ae28d"
+        },
+        "parquet": {
+          "path": "snapshots/2026-12-10-11507a0e/company_info.parquet",
+          "bytes": 2084,
+          "sha256": "7cd08cc4e7e27bfc63b42f2c54c8874abc438f3d4a8e4d1e1cec7c713484d761"
+        }
+      }
+    },
+    "subsidiaries": {
+      "rows": 11,
+      "asOfMin": "2026-08-19",
+      "asOfMax": "2026-08-19",
+      "files": {
+        "csvGz": {
+          "path": "snapshots/2026-12-10-11507a0e/subsidiaries.csv.gz",
+          "bytes": 919,
+          "sha256": "b5f3cddd80aa2eb93d14687d3ed6255030b7e52c05b99abad3d936b1d9b050b8"
+        },
+        "parquet": {
+          "path": "snapshots/2026-12-10-11507a0e/subsidiaries.parquet",
+          "bytes": 2180,
+          "sha256": "dc31d4f8ab4b1a4acc7d562c9db6175288c95dfe2864d0fa846200d2784b3f14"
+        }
+      }
+    },
+    "shareholders": {
+      "rows": 9538,
+      "asOfMin": "2025-06-30",
+      "asOfMax": "2025-09-30",
+      "files": {
+        "csvGz": {
+          "path": "snapshots/2026-12-10-11507a0e/shareholders.csv.gz",
+          "bytes": 353418,
+          "sha256": "a3b4db308b083c438cc63b221e1e612849429bc1ff599ac44d2a9b8981068507"
+        },
+        "parquet": {
+          "path": "snapshots/2026-12-10-11507a0e/shareholders.parquet",
+          "bytes": 116504,
+          "sha256": "1bcda2f407ba34ca41af4fba721708c76069ff7625c0f560587829b544dc8cc7"
+        }
+      }
+    },
+    "debt_instruments": {
+      "rows": 4,
+      "asOfMin": "2019-03-14",
+      "asOfMax": "2023-12-29",
+      "files": {
+        "csvGz": {
+          "path": "snapshots/2026-12-10-11507a0e/debt_instruments.csv.gz",
+          "bytes": 660,
+          "sha256": "e20a8626c2fe8fcf34992c74a04744e97676047e0968e01f08611ff141be4985"
+        },
+        "parquet": {
+          "path": "snapshots/2026-12-10-11507a0e/debt_instruments.parquet",
+          "bytes": 2096,
+          "sha256": "d1436852bd67145340a2b671190e34653ed1a45b04eeda3f14ccbcd01b9a23eb"
+        }
+      }
+    }
+  },
+  "zip": {
+    "path": "snapshots/2026-12-10-11507a0e/ftm2j-snapshot-2026-12-10-11507a0e.zip",
+    "bytes": 386336,
+    "sha256": "5a49d4f00489c7c47da68609f869934025250ff1e909578b538f5374651e6718"
+  },
+  "dictionary": {
+    "path": "snapshots/2026-12-10-11507a0e/dictionary.md",
+    "bytes": 14210,
+    "sha256": "ca9f8f414371e56ecd9c46e8a223f1c28495d9a6db78f170394f19107739b634"
+  }
+}
