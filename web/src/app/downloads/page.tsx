@@ -1,7 +1,14 @@
 import { Metadata } from "next";
 
-import { Article } from "@/blocks";
+import { Article, ContentsSidebar } from "@/blocks";
+import {
+  SNAPSHOT_CONTENTS,
+  SnapshotDownloads,
+} from "@/domains/companies/blocks/snapshot-downloads";
+import { readSnapshot } from "@/domains/companies/export/read-snapshot";
 import { StandardPageLayout } from "@/layouts";
+
+export const dynamic = "force-static";
 
 /**
  * Metadata for the "Downloads" page.
@@ -9,134 +16,51 @@ import { StandardPageLayout } from "@/layouts";
 export const metadata: Metadata = {
   title: "Downloads | FTM2J Terminal | Inclusive Development International",
   description:
-    "Download every FTM2J dataset as flat files. CSV, Excel, and Parquet, refreshed weekly.",
+    "Download the FTM2J data as CSV and Parquet: company information, subsidiaries, shareholders and commercial debt for every company with a page.",
 };
 
-const DATASETS = [
-  {
-    name: "Subsidiaries",
-    description:
-      "Subsidiaries as disclosed in SEC Exhibit 21 and Exhibit 8 lists, taken from each registrant's most recent 10-K or 20-F.",
-    size: "128 MB",
-    rows: "4.2M",
-    updated: "Jul 6, 2026",
-  },
-  {
-    name: "Institutional shareholders",
-    description:
-      "Holdings from SEC Form 13-F filings and pension-fund disclosures, attached to issuers by security identifier.",
-    size: "214 MB",
-    rows: "9.6M",
-    updated: "Jul 6, 2026",
-  },
-  {
-    name: "Commercial debt",
-    description:
-      "Loan and bond obligations extracted from SEC 8-K and 6-K filings. Amounts as reported, not converted between currencies.",
-    size: "62 MB",
-    rows: "340K",
-    updated: "Jul 6, 2026",
-  },
-  {
-    name: "Company information",
-    description:
-      "Legal name, ticker, jurisdiction, and industry classification for every entity in the graph, keyed to LSEG PermID.",
-    size: "48 MB",
-    rows: "4.1K",
-    updated: "Jul 6, 2026",
-  },
-  {
-    name: "Filing citations",
-    description:
-      "Source documents and passage references backing each data point in the reconciliation.",
-    size: "96 MB",
-    rows: "18M",
-    updated: "Jul 6, 2026",
-  },
-];
-
-const FORMATS = [
-  { label: "CSV", href: "#" },
-  { label: "XLSX", href: "#" },
-  { label: "Parquet", href: "#" },
-];
-
 /**
- * The "Downloads" page.
+ * The "Downloads" page. Every number and link comes from the latest snapshot's
+ * manifest, read at build time (`readSnapshot` also fails the build when the
+ * snapshot and the site cover different companies). With no snapshot it says
+ * so rather than show placeholders.
  */
 export default function DownloadsPage() {
+  const snapshot = readSnapshot();
+
   return (
-    <StandardPageLayout narrow>
-      {/** ARTICLE */}
+    <StandardPageLayout
+      narrow
+      sidebar={
+        snapshot ? <ContentsSidebar entries={SNAPSHOT_CONTENTS} /> : undefined
+      }
+    >
       <Article id="downloads">
-        {/** HEADER */}
         <Article.Header accentBar>
           <Article.Header.Eyebrow>Downloads</Article.Header.Eyebrow>
-          <Article.Header.Title>Download the data behind FTM2J</Article.Header.Title>
+          <Article.Header.Title>Download the dataset</Article.Header.Title>
           <Article.Header.Lead>
-            Access every FTM2J dataset as flat files. Refreshed each Monday and
-            distributed under an open license, so you can trace ownership
-            offline, in your own tools, at your own pace.
+            Download the bulk data for all company pages on the site. For
+            per-company downloads, visit the company page.
           </Article.Header.Lead>
         </Article.Header>
 
-        {/** BULK ARCHIVE CTA */}
-        <Article.BulkDownload
-          label="Bulk archive"
-          title="Full historical archive"
-          description="Every dataset and every weekly reconciliation since FTM2J launched, packaged as a single archive with one directory per week."
-          size="1.2 GB"
-          updated="Jul 6, 2026"
-          format="ZIP"
-          href="#"
-        />
-
-        {/** BODY */}
-        <Article.Body>
-          {/** WEEKLY DATASETS */}
-          <Article.Body.Section>
-            <Article.Body.Section.Title>
-              Weekly datasets
-            </Article.Body.Section.Title>
-            <Article.Body.Section.Paragraph>
-              Prefer to pull only what you need? Each dataset is published as a
-              standalone file in three formats. Schemas and column definitions
-              are shared across formats and stable between weekly releases.
-            </Article.Body.Section.Paragraph>
-
-            <Article.Body.DatasetList>
-              {DATASETS.map((d) => (
-                <Article.Body.Dataset
-                  key={d.name}
-                  name={d.name}
-                  description={d.description}
-                  size={d.size}
-                  rows={d.rows}
-                  updated={d.updated}
-                  formats={FORMATS}
-                />
-              ))}
-            </Article.Body.DatasetList>
-          </Article.Body.Section>
-
-          {/** REFRESH & LICENSE */}
-          <Article.Body.Section>
-            <Article.Body.Section.Title>
-              Refresh &amp; license
-            </Article.Body.Section.Title>
-            <Article.Body.Section.Paragraph>
-              Every dataset is regenerated each Monday from the most recent
-              reconciliation. Previous weeks stay available inside the bulk
-              archive above, so any analysis you publish can be replicated
-              against the exact snapshot you used.
-            </Article.Body.Section.Paragraph>
-            <Article.Body.Section.Paragraph>
-              FTM2J data is distributed under the Open Data Commons Attribution
-              License. If you build on it, please cite Inclusive Development
-              International as the source.
-            </Article.Body.Section.Paragraph>
-          </Article.Body.Section>
-        </Article.Body>
+        {snapshot ? (
+          <SnapshotDownloads snapshot={snapshot} />
+        ) : (
+          <Article.Body>
+            <Article.Body.Section>
+              <Article.Body.Section.Title>
+                Not published yet
+              </Article.Body.Section.Title>
+              <Article.Body.Section.Paragraph>
+                The full download has not been published with this build of the
+                site. Until it is, each company page&apos;s Download button
+                gives that company&apos;s data.
+              </Article.Body.Section.Paragraph>
+            </Article.Body.Section>
+          </Article.Body>
+        )}
       </Article>
     </StandardPageLayout>
   );
