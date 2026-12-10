@@ -19,7 +19,8 @@ type CitationParts = {
 export function formatCitation({ title, url }: CitationParts = {}): string {
   return [
     "Inclusive Development International.",
-    title ? `“${title}.”` : null,
+    // A title that already ends in a period ("Alphabet Inc.") keeps just the one.
+    title ? `“${title.replace(/\.$/, "")}.”` : null,
     "FTM2J Terminal.",
     BUILD_DATE ? `Data as of ${BUILD_DATE}.` : null,
     url ? `${url}.` : null,
