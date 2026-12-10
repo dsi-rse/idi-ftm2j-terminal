@@ -117,7 +117,11 @@ function NavbarRoot({
   children,
   className,
 }: PropsWithChildren<{
-  /** Overrides the bar's side margins, for a layout with its own edges. */
+  /**
+   * Extra classes for the bar's inner row. The terminal shell uses it only to
+   * make up the document scrollbar gutter it drops, so the bar sits in the
+   * same place in the window on every page.
+   */
   className?: string;
 }>) {
   return (
@@ -128,9 +132,15 @@ function NavbarRoot({
           shadow adds depth in light mode, where the content reads as sliding
           under the bar on the terminal shell's scrolling pane. */}
       <NavigationMenu.Root className="relative z-20 border-b border-muted/40 bg-background/95 shadow-sm backdrop-blur">
+        {/* The same margins on every page, so the brand and links never move
+            as a reader navigates. From `lg` they are the company page's
+            edges: 12px on the left, where the search panel's content starts,
+            and 16px on the right, the content pane's padding. Below `lg` the
+            phone menu repeats `mx-4 md:mx-12`, so the bar keeps those there
+            and the brand does not jump when the menu opens. */}
         <div
           className={cn(
-            "mx-4 md:mx-12 py-3 flex items-center gap-4",
+            "mx-4 md:mx-12 lg:ml-3 lg:mr-4 py-3 flex items-center gap-4",
             className,
           )}
         >
