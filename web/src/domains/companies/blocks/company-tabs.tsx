@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { CheckIcon, CopyIcon } from "lucide-react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
+import { ActionButton } from "@/components/action-button";
 import { SCROLL_PANE_ATTR } from "@/layouts";
 import { formatCitation } from "@/lib/format-citation";
 import { scrollToSection } from "@/lib/scroll-to-section";
@@ -27,15 +29,18 @@ const TABS: SectionTab[] = [
  * `#subsidiaries`, `#holders`, `#debt`).
  *
  * The active tab is the last section whose top has scrolled past the pinned
- * bar. On the right, "Cite" copies a citation for this page; "Export CSV" is a
- * stub for now.
+ * bar. On the right sit the page's `actions` (the download button, composed by
+ * the route so this bar never handles the company record) and "Cite", which
+ * copies a citation for this page.
  */
 type CompanyTabsProps = {
   /** Shown alongside the tabs once the bar sticks and the page header is gone. */
   companyName: string;
+  /** Controls shown before Cite, e.g. the download button. */
+  actions?: ReactNode;
 };
 
-export function CompanyTabs({ companyName }: CompanyTabsProps) {
+export function CompanyTabs({ companyName, actions }: CompanyTabsProps) {
   const [active, setActive] = useState<string>(TABS[0].id);
   const [isStuck, setIsStuck] = useState(false);
   const sentinelRef = useRef<HTMLDivElement>(null);
@@ -73,9 +78,7 @@ export function CompanyTabs({ companyName }: CompanyTabsProps) {
      */
     const computeActive = () => {
       const root = resolveRoot();
-      const referenceTop = root
-        ? root.getBoundingClientRect().top
-        : 0;
+      const referenceTop = root ? root.getBoundingClientRect().top : 0;
       const threshold = referenceTop + STICKY_OFFSET;
 
       let current = TABS[0].id;
@@ -193,18 +196,7 @@ export function CompanyTabs({ companyName }: CompanyTabsProps) {
           </ul>
         </div>
         <div className="hidden md:flex shrink-0 items-center gap-2 pb-1">
-          {/* Unwired on purpose. `disabled` rather than styled-to-look-active,
-              so it does not promise a behaviour that does not exist yet. */}
-          <button
-            type="button"
-            disabled
-            title="Not available yet"
-            className={cn(
-              "rounded-control border border-muted/40 px-3 py-1 type-caption whitespace-nowrap disabled:cursor-not-allowed",
-            )}
-          >
-            Export CSV
-          </button>
+          {actions}
           <CiteButton companyName={companyName} />
         </div>
       </nav>
@@ -219,7 +211,8 @@ const COPIED_MS = 2000;
  * Copies a citation for this company page: the company name, the build date,
  * and the page's address. The address is read at click time, without the
  * section hash, so the citation names the page whatever the deploy's domain.
- * The label reads "Copied" for two seconds so the reader knows it worked.
+ * The label reads "Copied", with a check mark, for two seconds so the reader
+ * knows it worked.
  */
 function CiteButton({ companyName }: { companyName: string }) {
   const [copied, setCopied] = useState(false);
@@ -244,19 +237,15 @@ function CiteButton({ companyName }: { companyName: string }) {
   }
 
   return (
-    <button
-      type="button"
+    <ActionButton
+      icon={copied ? CheckIcon : CopyIcon}
+      label={copied ? "Copied" : "Cite"}
       onClick={handleClick}
       title="Copy a citation for this page"
       aria-live="polite"
       className={cn(
-        "rounded-control border border-muted/40 px-3 py-1 type-caption whitespace-nowrap cursor-pointer",
-        "hover:border-foreground/60 hover:text-foreground transition-colors",
-        "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
-        copied && "border-primary text-primary hover:border-primary hover:text-primary",
+        copied && "border-primary text-primary hover:border-primary",
       )}
-    >
-      {copied ? "Copied" : "Cite"}
-    </button>
+    />
   );
 }
