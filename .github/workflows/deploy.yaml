@@ -4,14 +4,32 @@ on:
   push:
     branches: [dev, main]
 
+  # Weekly prod rebuild, so the downloads archive gains a snapshot at least
+  # weekly when upstream data changes. Scheduled runs use the default branch
+  # (main), so ENVIRONMENT resolves to prod. GitHub emails a failed scheduled
+  # run to whoever last edited this cron line.
+  schedule:
+    - cron: "0 6 * * 1" # Mondays 06:00 UTC
+
   workflow_dispatch:
+    inputs:
+      publish_only:
+        description: "Export and upload the downloads snapshot, but skip the Worker deploy and the snapshots.json write"
+        type: boolean
+        default: false
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # main queues rather than cancels: a run killed between the snapshot upload,
+  # the deploy and the index write would leave them out of step. dev runs are
+  # cheap to repeat, so a newer push still cancels an older one.
+  cancel-in-progress: ${{ github.ref_name != 'main' }}
 
 env:
   ENVIRONMENT: ${{ github.ref_name == 'main' && 'prod' || 'dev' }}
+  # Printed in downloads (terminal_url, the dictionary's page link). The
+  # export and the site build must agree; both read it from here.
+  NEXT_PUBLIC_SITE_URL: ${{ github.ref_name == 'main' && 'https://ftm2j.uchicago-dsi.org' || 'https://ftm2j-demo.uchicago-dsi.org' }}
 
 jobs:
   fetch-data:
@@ -68,6 +86,20 @@ jobs:
     runs-on: ubuntu-latest
     environment: ${{ github.ref_name == 'main' && 'prod' || 'dev' }}
     steps:
+      - name: Check downloads settings
+        run: |
+          if [[ ! "$DOWNLOADS_BASE_URL" =~ ^https://[^/]+$ ]]; then
+            echo "::error::vars.DOWNLOADS_BASE_URL must be https://<host> with no path or trailing slash; got '$DOWNLOADS_BASE_URL'."
+            exit 1
+          fi
+          if [[ -z "$BUCKET" ]]; then
+            echo "::error::vars.R2_DOWNLOADS_BUCKET is not set for this environment."
+            exit 1
+          fi
+        env:
+          DOWNLOADS_BASE_URL: ${{ vars.DOWNLOADS_BASE_URL }}
+          BUCKET: ${{ vars.R2_DOWNLOADS_BUCKET }}
+
       - uses: actions/checkout@v6
         with:
           path: project
@@ -99,11 +131,46 @@ jobs:
           name: site-data-${{ github.ref_name }}
           path: ${{ github.workspace }}/project/${{ vars.OUTPUT_DATA_DIR }}
 
+      # Read through the authenticated S3 API, never the public CDN, whose
+      # copy can be minutes stale. Only a 404 means "no history yet"; any
+      # other failure (403, network) stops the run, so a credentials problem
+      # cannot silently restart the archive.
+      - name: Fetch the downloads index from R2
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/r2"
+          if out=$(aws s3api head-object --bucket "$BUCKET" --key snapshots.json --endpoint-url "$R2_ENDPOINT" 2>&1); then
+            aws s3 cp "s3://$BUCKET/snapshots.json" "$RUNNER_TEMP/r2/snapshots.json" --endpoint-url "$R2_ENDPOINT" --only-show-errors
+          elif grep -q "(404)" <<<"$out"; then
+            echo "No snapshots.json in $BUCKET yet; this is the first snapshot."
+          else
+            echo "$out"
+            echo "::error::Could not read snapshots.json from $BUCKET."
+            exit 1
+          fi
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          R2_ENDPOINT: https://${{ secrets.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com
+          BUCKET: ${{ vars.R2_DOWNLOADS_BUCKET }}
+
+      - name: Export the downloads snapshot
+        run: pnpm run export
+        working-directory: project/web
+        env:
+          INPUT_DATA_DIR: ${{ github.workspace }}/project/${{ vars.OUTPUT_DATA_DIR }}
+          PREVIOUS_SNAPSHOTS_JSON: ${{ runner.temp }}/r2/snapshots.json
+          DOWNLOADS_BASE_URL: ${{ vars.DOWNLOADS_BASE_URL }}
+
       - name: Build static website
         run: pnpm run build:prod
         working-directory: project/web
         env:
           INPUT_DATA_DIR: ${{ github.workspace }}/project/${{ vars.OUTPUT_DATA_DIR }}
+          DOWNLOADS_BASE_URL: ${{ vars.DOWNLOADS_BASE_URL }}
 
       - name: Validate build output
         run: |
@@ -116,6 +183,13 @@ jobs:
         with:
           name: static-site-${{ github.ref_name }}
           path: ${{ github.workspace }}/project/web/.open-next/
+          retention-days: 1
+          include-hidden-files: true
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: downloads-${{ github.ref_name }}
+          path: ${{ github.workspace }}/project/web/.downloads/
           retention-days: 1
           include-hidden-files: true
 
@@ -145,9 +219,100 @@ jobs:
           name: static-site-${{ github.ref_name }}
           path: ${{ github.workspace }}/project/web/.open-next/
 
+      - uses: actions/download-artifact@v8
+        with:
+          name: downloads-${{ github.ref_name }}
+          path: ${{ github.workspace }}/project/web/.downloads/
+
+      # Publish order: snapshot files (manifest.json last), check them, deploy
+      # the site, and only then the index. The index must never name a
+      # snapshot the live site does not know; a prefix orphaned by a failed
+      # deploy is harmless. A prefix is never overwritten: its id is
+      # content-addressed, so an existing one already holds these bytes.
+      - name: Upload the downloads snapshot to R2
+        run: |
+          set -euo pipefail
+          id=$(jq -r .id manifest.json)
+          reused=$(jq -r '.reused // empty' manifest.json)
+          if [[ -n "$reused" ]]; then
+            echo "Data unchanged since snapshot $reused; nothing to upload."
+            exit 0
+          fi
+          if out=$(aws s3api head-object --bucket "$BUCKET" --key "snapshots/$id/manifest.json" --endpoint-url "$R2_ENDPOINT" 2>&1); then
+            echo "snapshots/$id is already published; not overwriting it."
+            exit 0
+          elif ! grep -q "(404)" <<<"$out"; then
+            echo "$out"
+            echo "::error::Could not check whether snapshots/$id exists in $BUCKET."
+            exit 1
+          fi
+          upload() {
+            aws s3 cp "$1" "s3://$BUCKET/$1" --endpoint-url "$R2_ENDPOINT" --only-show-errors \
+              --cache-control "public, max-age=31536000, immutable" --content-type "$2"
+          }
+          for file in "snapshots/$id"/*; do
+            case "$file" in
+              */manifest.json) continue ;;
+              *.csv.gz) type="application/gzip" ;;
+              *.parquet) type="application/vnd.apache.parquet" ;;
+              *.zip) type="application/zip" ;;
+              *.md) type="text/markdown; charset=utf-8" ;;
+              *) echo "::error::Unexpected file in the snapshot: $file"; exit 1 ;;
+            esac
+            upload "$file" "$type"
+          done
+          upload "snapshots/$id/manifest.json" "application/json"
+          echo "Published snapshots/$id."
+        working-directory: project/web/.downloads
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          R2_ENDPOINT: https://${{ secrets.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com
+          BUCKET: ${{ vars.R2_DOWNLOADS_BUCKET }}
+
+      # Checks every file the Downloads page will link, reused or new.
+      - name: Check the published downloads
+        run: |
+          set -euo pipefail
+          jq -r '.tables[].files[].path, .zip.path, .dictionary.path, "snapshots/\(.id)/manifest.json"' manifest.json |
+            while read -r path; do
+              curl -fsSI "$DOWNLOADS_BASE_URL/$path" >/dev/null || {
+                echo "::error::$DOWNLOADS_BASE_URL/$path is not reachable."
+                exit 1
+              }
+            done
+        working-directory: project/web/.downloads
+        env:
+          DOWNLOADS_BASE_URL: ${{ vars.DOWNLOADS_BASE_URL }}
+
       - name: Deploy to Cloudflare Workers
+        if: ${{ !inputs.publish_only }}
         run: pnpm run deploy -- --env ${{ env.ENVIRONMENT }}
         working-directory: project/web
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      # Last, and only after a successful deploy (a failed step stops the job).
+      - name: Publish the downloads index
+        if: ${{ !inputs.publish_only }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$(jq -r '.reused // empty' manifest.json)" ]]; then
+            echo "Index unchanged; not rewriting snapshots.json."
+            exit 0
+          fi
+          aws s3 cp snapshots.json "s3://$BUCKET/snapshots.json" --endpoint-url "$R2_ENDPOINT" --only-show-errors \
+            --cache-control "public, max-age=300" --content-type "application/json"
+        working-directory: project/web/.downloads
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          R2_ENDPOINT: https://${{ secrets.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com
+          BUCKET: ${{ vars.R2_DOWNLOADS_BUCKET }}
