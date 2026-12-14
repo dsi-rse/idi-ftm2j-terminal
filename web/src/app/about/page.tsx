@@ -20,6 +20,9 @@ export const metadata: Metadata = {
 const COMMERCIAL_DEBT_TRACKER_URL =
   "https://commercial-debt-tracker-dashboard-dev.uchicago-dsi-account.workers.dev/";
 
+/** The University of Chicago Data Science Institute, IDI's partner on FTM2J. */
+const DSI_URL = "https://datascience.uchicago.edu/";
+
 /** LSEG PermID, the public registry whose IDs key each company page. */
 const PERMID_URL = "https://permid.org/";
 
@@ -273,9 +276,12 @@ export default function AboutPage() {
             </Article.Body.Section.Paragraph>
             <Article.Body.Section.Paragraph>
               FTM2J is a collaborative project between Inclusive Development
-              International and the University of Chicago Data Science
-              Institute. It is part of an open-source initiative at the Data
-              Science Institute, and its code is available on{" "}
+              International and the{" "}
+              <Article.Body.Link href={DSI_URL}>
+                University of Chicago Data Science Institute
+              </Article.Body.Link>
+              . It is part of an open-source initiative at the Data Science
+              Institute, and its code is available on{" "}
               <Article.Body.Link href="https://github.com/dsi-rse/idi-ftm2j-terminal">
                 GitHub
               </Article.Body.Link>
