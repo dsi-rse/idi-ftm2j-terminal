@@ -16,7 +16,7 @@ const TOOL_SUITE_LINKS = [
   },
   {
     label: "Commercial Debt Tracker",
-    href: "https://commercial-debt-tracker-dashboard-dev.uchicago-dsi-account.workers.dev/",
+    href: "https://cdt-demo.uchicago-dsi.org/",
   },
   {
     label: "Follow the Money Toolkit",

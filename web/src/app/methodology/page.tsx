@@ -38,12 +38,12 @@ const EXHIBIT_21_RULE_URL =
   "https://www.ecfr.gov/current/title-17/section-229.601#p-229.601(b)(21)";
 
 /**
- * The Commercial Debt Tracker has only a development deployment so far; the
- * footer and the About page link the same address. Swap in the production URL
- * once it exists.
+ * The Commercial Debt Tracker's public demo, the same deployment each debt
+ * instrument links into (`CDT_DASHBOARD_URL` in `jobs/constants.py`). The
+ * footer and About link it too; change all four together.
  */
 const COMMERCIAL_DEBT_TRACKER_URL =
-  "https://commercial-debt-tracker-dashboard-dev.uchicago-dsi-account.workers.dev/";
+  "https://cdt-demo.uchicago-dsi.org/";
 
 /**
  * The page's table of contents, shown in the side rail. Each id matches a

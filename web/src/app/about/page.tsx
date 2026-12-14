@@ -14,11 +14,12 @@ export const metadata: Metadata = {
 };
 
 /**
- * The Commercial Debt Tracker has only a development deployment so far; the
- * footer links the same address. Swap in the production URL once it exists.
+ * The Commercial Debt Tracker's public demo, the same deployment each debt
+ * instrument links into (`CDT_DASHBOARD_URL` in `jobs/constants.py`). The
+ * footer and Methodology link it too; change all four together.
  */
 const COMMERCIAL_DEBT_TRACKER_URL =
-  "https://commercial-debt-tracker-dashboard-dev.uchicago-dsi-account.workers.dev/";
+  "https://cdt-demo.uchicago-dsi.org/";
 
 /** The University of Chicago Data Science Institute, IDI's partner on FTM2J. */
 const DSI_URL = "https://datascience.uchicago.edu/";
