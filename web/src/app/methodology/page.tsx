@@ -61,7 +61,7 @@ const CONTENTS: ContentsEntry[] = [
       { id: "debt", label: "Commercial Debt" },
     ],
   },
-  { id: "updates", label: "Data freshness" },
+  { id: "cadence", label: "Cadence" },
   { id: "limitations", label: "Limitations" },
 ];
 
@@ -373,31 +373,59 @@ export default function MethodologyPage() {
             </Article.Body.Section.CardGrid>
           </Article.Body.Section>
 
-          {/** HOW CURRENT THE DATA IS */}
-          {/* NOTE: The Downloads page says "refreshed weekly", which
-              contradicts this (#82). Settle the cadence before publishing. */}
-          <Article.Body.Section id="updates">
-            <Article.Body.Section.Title>
-              Data freshness
-            </Article.Body.Section.Title>
-            <Article.Body.Section.Paragraph>
-              {BUILD_DATE
-                ? `FTM2J was last rebuilt from the latest processed data on ${BUILD_DATE}.`
-                : "FTM2J is rebuilt from the latest processed data each time it is deployed."}
-            </Article.Body.Section.Paragraph>
-            <Article.Body.Section.Paragraph>
-              Different sources are reported on different schedules. Annual
-              reports, including subsidiary lists, are filed once a year. 13-F
-              holdings are filed quarterly, up to 45 days after the quarter
-              ends. Companies that file a 10-K must file an 8-K announcing new
-              debt within{" "}
-              <Article.Body.Link href={FORM_8K_URL}>
-                four business days
-              </Article.Body.Link>{" "}
-              of the event, and companies that file a 20-F file a 6-K{" "}
-              <Article.Body.Link href={FORM_6K_URL}>promptly</Article.Body.Link>{" "}
-              after announcing the news at home.
-            </Article.Body.Section.Paragraph>
+          {/** CADENCE */}
+          <Article.Body.Section id="cadence">
+            <Article.Body.Section.Title>Cadence</Article.Body.Section.Title>
+            <Article.Body.Section.Topic title="How often sources report new data">
+              <Article.Body.Section.Paragraph>
+                Each source is reported on its own schedule:
+              </Article.Body.Section.Paragraph>
+              <Article.Body.Section.List>
+                <Article.Body.Section.ListItem>
+                  Annual reports (Form 10-K or 20-F), including subsidiary
+                  lists, are filed once a year, a few months after the
+                  company&rsquo;s fiscal year ends.
+                </Article.Body.Section.ListItem>
+                <Article.Body.Section.ListItem>
+                  Form 13-F holdings are filed quarterly, up to 45 days after
+                  the quarter ends.
+                </Article.Body.Section.ListItem>
+                <Article.Body.Section.ListItem>
+                  Pension fund holdings are published by each fund on its own
+                  schedule, often once a year.
+                </Article.Body.Section.ListItem>
+                <Article.Body.Section.ListItem>
+                  Companies that file a 10-K must file an 8-K announcing new
+                  debt within{" "}
+                  <Article.Body.Link href={FORM_8K_URL}>
+                    four business days
+                  </Article.Body.Link>{" "}
+                  of the event.
+                </Article.Body.Section.ListItem>
+                <Article.Body.Section.ListItem>
+                  Companies that file a 20-F must file a 6-K announcing new
+                  debt{" "}
+                  <Article.Body.Link href={FORM_6K_URL}>
+                    promptly
+                  </Article.Body.Link>{" "}
+                  after making it public at home.
+                </Article.Body.Section.ListItem>
+              </Article.Body.Section.List>
+            </Article.Body.Section.Topic>
+            <Article.Body.Section.Topic title="When FTM2J collects it">
+              {BUILD_DATE ? (
+                <Article.Body.Section.Paragraph>
+                  FTM2J was last rebuilt from the latest processed data on{" "}
+                  {BUILD_DATE}.
+                </Article.Body.Section.Paragraph>
+              ) : null}
+              <Article.Body.Section.Paragraph>
+                Each source is collected and processed on a scheduled pipeline,
+                and the site is rebuilt from the latest processed data on a
+                fixed schedule. Every record cites the filing it came from, so
+                you can check how recent it is.
+              </Article.Body.Section.Paragraph>
+            </Article.Body.Section.Topic>
           </Article.Body.Section>
 
           {/** LIMITATIONS */}
