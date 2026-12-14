@@ -534,7 +534,8 @@ export function CompanyDebtSection({ company }: CompanyDebtSectionProps) {
       <SectionCard
         id="debt"
         title="Commercial Debt"
-        subtitle="No disclosed commercial debt"
+        // No subtitle: the body already says no instrument was found, and
+        // "No disclosed commercial debt" read as the company disclosing none.
         info={INFO_COPY}
       >
         <p className={cn("type-body m-0")}>

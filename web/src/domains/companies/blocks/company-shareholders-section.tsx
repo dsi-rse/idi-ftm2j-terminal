@@ -403,7 +403,9 @@ export function CompanyShareholdersSection({
       <SectionCard
         id="holders"
         title="Shareholders"
-        subtitle="No disclosed shareholders"
+        // No subtitle: the body already says no holding is attached, and
+        // "No disclosed shareholders" contradicted its point that holders
+        // may exist.
         info={INFO_COPY}
       >
         <p className="type-body m-0">

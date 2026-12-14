@@ -21,6 +21,66 @@ type CompanySubsidiariesSectionProps = {
 
 const SUBSIDIARIES_PER_PAGE = 10;
 
+/** Reg S-K Item 601(b)(21), the rule that says what an Exhibit 21 must list. */
+const EXHIBIT_21_RULE_URL =
+  "https://www.ecfr.gov/current/title-17/section-229.601#p-229.601(b)(21)";
+
+/** Reg S-X Rule 1-02(w), the SEC's definition of a significant subsidiary. */
+const SIGNIFICANT_SUBSIDIARY_URL =
+  "https://www.ecfr.gov/current/title-17/section-210.1-02#p-210.1-02(w)";
+
+const RULE_LINK_CLASS = "underline hover:text-foreground";
+
+/**
+ * The info body. Everything after the first sentence says why a list can be
+ * short or incomplete, covering both omissions Item 601(b)(21)(ii) allows.
+ *
+ * First, a company may omit subsidiaries that, considered in the aggregate as a
+ * single subsidiary, would not be significant under Reg S-X Rule 1-02(w), and
+ * many large filers keep only a handful. The test is on the omitted group as a
+ * whole, not each subsidiary alone: with 100 equal subsidiaries none is
+ * significant, yet at least 90 must be named. So the copy states the limit on
+ * the group ("taken together ... no more than 10%") rather than defining
+ * significance per subsidiary, which read as "only subsidiaries over 10% are
+ * listed". Not significant means at or under 10% on every test; assets and
+ * income are named, and 1-02(w)'s investment test is left to the link.
+ *
+ * Second, wholly owned subsidiaries in one line of business (chain stores,
+ * small loan companies) may be given as a count under their immediate parent,
+ * with no size limit, e.g. Icahn's '(287 "Pep Boys" stores omitted)'. The 10-K
+ * rule bars this for banks, insurers and other federally regulated
+ * subsidiaries; that carve-out is too fine for a tooltip.
+ *
+ * Form 20-F's Exhibit 8 allows both omissions, so one passage covers both forms.
+ */
+const INFO_COPY = (
+  <>
+    Subsidiaries listed in this company&apos;s most recent Exhibit 21 (10-K) or
+    Exhibit 8 (20-F) in our data.{" "}
+    <a
+      href={EXHIBIT_21_RULE_URL}
+      target="_blank"
+      rel="noreferrer"
+      className={cn(RULE_LINK_CLASS)}
+    >
+      The SEC requires
+    </a>{" "}
+    a company to list all of its subsidiaries, but it may leave out smaller ones
+    as long as, taken together, they would not count as a{" "}
+    <a
+      href={SIGNIFICANT_SUBSIDIARY_URL}
+      target="_blank"
+      rel="noreferrer"
+      className={cn(RULE_LINK_CLASS)}
+    >
+      significant subsidiary
+    </a>
+    : no more than 10% of the company&apos;s assets, and no more than 10% of its
+    income. It may also list many wholly owned subsidiaries in the same line of
+    business, such as individual stores, as a count instead of by name.
+  </>
+);
+
 /**
  * A row in the rendered subsidiaries list. The registrant is depth 0 and every disclosed
  * subsidiary is depth 1: Exhibit 21 as the corporate-structure processor emits
@@ -184,8 +244,9 @@ export function CompanySubsidiariesSection({ company }: CompanySubsidiariesSecti
       <SectionCard
         id="subsidiaries"
         title="Subsidiaries"
-        subtitle="No disclosed subsidiaries"
-        info="Subsidiaries come from Exhibit 21 of a 10-K or Exhibit 8 of a 20-F."
+        // No subtitle: the body already says no disclosure is available, and
+        // a "No disclosed subsidiaries" line above it said the same thing.
+        info={INFO_COPY}
       >
         <p className="type-body m-0">
           No subsidiary disclosure is available for this company. Subsidiaries
@@ -246,7 +307,7 @@ export function CompanySubsidiariesSection({ company }: CompanySubsidiariesSecti
       // at both ends of the section. Subsidiaries, not entities, so it matches
       // the Overview's count: the registrant heads the list but is not one.
       subtitle={plural(subsidiaryCount, "subsidiary", "subsidiaries")}
-      info="Subsidiaries listed in this company's most recent Exhibit 21 (10-K) or Exhibit 8 (20-F) in our data, as of the filing date shown. Subsidiary names and jurisdictions are reproduced as filed."
+      info={INFO_COPY}
       source={<SubsidiarySources company={company} relationships={relationships} />}
       expanded={
         <div className="max-w-3xl mx-auto">
