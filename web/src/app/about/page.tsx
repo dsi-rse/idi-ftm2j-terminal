@@ -66,12 +66,12 @@ export default function AboutPage() {
           <Article.Body.Section id="about-ftm2j">
             <Article.Body.Section.Title>About FTM2J</Article.Body.Section.Title>
             <Article.Body.Section.Paragraph>
-              FTM2J is a free, open research database that includes publicly
-              traded companies. It consolidates information about companies
-              whose details are spread across separate filings or hidden in
-              dense filing text into one unified view. All data is drawn from
-              public sources, primarily filings with the US Securities and
-              Exchange Commission (SEC).
+              FTM2J is a free, open research database that includes information
+              about publicly traded companies. It consolidates information about
+              companies whose details are spread across separate filings or
+              hidden in dense filing text into one unified view. All data is
+              drawn from public sources, primarily filings with the US
+              Securities and Exchange Commission (SEC).
             </Article.Body.Section.Paragraph>
             <Article.Body.Section.Paragraph>
               FTM2J is designed to be a resource for investigative journalists,
