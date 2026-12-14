@@ -238,7 +238,7 @@ Populates `Company.currentCommercialDebt`:
 | `sources[].url` | `items.url`, verbatim |
 | `sources[].lastAccessed` | the pipeline run date |
 | (join key) | `debt-instruments.cik`, zero-padded |
-| (scope filter) | none on status: closed instruments ship, flagged `closed`, and the frontend hides them by default |
+| (scope filter) | `debt-instruments.is_lineage_head` is true, as on the CDT dashboard; none on status: closed instruments ship, flagged `closed`, and the frontend hides them by default |
 
 **Status is the CDT dashboard's, not the terminal's.** `lifecycle.py` is a
 verbatim copy of the dashboard publisher's module (the header names the
@@ -254,8 +254,11 @@ pointers (`retired_by_debt_instrument_ids`, which no longer close an instrument
 whose retirement is dated ahead). Every status ships, labelled as the
 dashboard labels it — `Announced`, `Active`, `Active - likely`,
 `Active - expected`, `Unknown`, and for closed instruments `Closed - expected`
-or `Closed - <cause>` (`terminated`, `repaid`, `exchanged`, `defaulted`,
-`superseded`). `closed` and `expected_closed` set `closed: true`; the Debt
+or `Closed - <cause>` (`terminated`, `repaid`, `exchanged`, `defaulted`, and
+`superseded` as a safety net). Only lineage heads are listed, as the dashboard
+lists them: the earlier states of an amended instrument, which read
+`Closed - superseded`, are left out so one facility never appears twice.
+`closed` and `expected_closed` set `closed: true`; the Debt
 section hides those rows until the reader clicks "Show" under the table, as the
 dashboard hides every `Closed*` status by default, and `debtCount` in the
 index counts only the open ones. A split parent is not closed by its split, on
@@ -400,9 +403,12 @@ reader can judge how current it is.
 build excluded `closed` and `expected_closed` instruments, as the spec asks.
 IDI asked for them to stay reachable, so they now reach the page flagged
 `closed` and the frontend hides them by default — the CDT dashboard's own
-default. Everything that counts debt (`debtCount`, the Overview stat, the
-landing page's total) counts open instruments only, so the numbers match what
-a reader first sees. Because closed rows ship, `require_renderable_citations`
+default. The one exception is an amended instrument's earlier states: the
+dashboard lists only the head of each amendment lineage, and so does the
+terminal, so a reader never sees the old and new versions of a facility side
+by side. Everything that counts debt (`debtCount`, the Overview stat, the
+landing page's total) counts open instruments only and says so, so the
+numbers match what a reader first sees. Because closed rows ship, `require_renderable_citations`
 covers them too: a closed instrument with no url or date fails the build.
 
 **`lastAccessed` on a debt citation is the build date, and `asOf` is the filing

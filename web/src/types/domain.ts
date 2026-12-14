@@ -408,7 +408,9 @@ export type CurrentCommercialDebt = CitedEntity &
      * - `Unknown` — nothing dated and no decisive event in the filings.
      * - `Closed - terminated`, `Closed - repaid`, `Closed - exchanged`,
      *   `Closed - defaulted` — a later filing records that end.
-     * - `Closed - superseded` — a later amendment replaced this version.
+     * - `Closed - superseded` — a later amendment replaced this version. Kept
+     *   as a safety net only: like the CDT dashboard, the pipeline lists just
+     *   the head of each amendment lineage, so earlier versions never ship.
      * - `Closed - expected` — every end date has passed with nothing recorded,
      *   so it has most likely matured.
      *
