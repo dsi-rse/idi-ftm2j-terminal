@@ -4,6 +4,7 @@ import { Article, ContentsSidebar, type ContentsEntry } from "@/blocks";
 import { StandardPageLayout } from "@/layouts";
 import {
   COMMERCIAL_DEBT_TRACKER_URL,
+  PERMID_URL,
   SHAREHOLDER_TRACKER_URL,
 } from "@/lib/external-links";
 import { BUILD_DATE } from "@/lib/format-build-date";
@@ -148,7 +149,9 @@ export default function MethodologyPage() {
             </Article.Body.Section.Title>
             <Article.Body.Section.Paragraph>
               Different sources can identify the same company in different ways.
-              LSEG&rsquo;s PermID is used as the join key. LSEG assigns a PermID
+              LSEG&rsquo;s{" "}
+              <Article.Body.Link href={PERMID_URL}>PermID</Article.Body.Link> is
+              the common identifier used across FTM2J. LSEG assigns a PermID
               to each company it tracks, and each company page corresponds to
               one PermID. Each CIK and CUSIP in our sources is sent to LSEG to
               match to a PermID, and records matched to the same PermID appear
