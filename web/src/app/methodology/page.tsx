@@ -7,7 +7,7 @@ import {
   PERMID_URL,
   SHAREHOLDER_TRACKER_URL,
 } from "@/lib/external-links";
-import { BUILD_DATE } from "@/lib/format-build-date";
+import { RebuildDateParagraph } from "@/views/build-date";
 
 /**
  * Metadata for the "Methodology" page.
@@ -413,12 +413,7 @@ export default function MethodologyPage() {
               </Article.Body.Section.List>
             </Article.Body.Section.Topic>
             <Article.Body.Section.Topic title="When FTM2J collects it">
-              {BUILD_DATE ? (
-                <Article.Body.Section.Paragraph>
-                  FTM2J was last rebuilt from the latest processed data on{" "}
-                  {BUILD_DATE}.
-                </Article.Body.Section.Paragraph>
-              ) : null}
+              <RebuildDateParagraph />
               <Article.Body.Section.Paragraph>
                 Each source is collected and processed on a scheduled pipeline,
                 and the site is rebuilt from the latest processed data on a

@@ -6,7 +6,7 @@ import {
   GITHUB_REPO_URL,
   SHAREHOLDER_TRACKER_URL,
 } from "@/lib/external-links";
-import { BUILD_DATE } from "@/lib/format-build-date";
+import { FooterBuildDate } from "@/views/build-date";
 
 const SITE_MAP_LINKS = [
   { label: "Home", href: "/" },
@@ -36,7 +36,7 @@ export function Footer() {
             srcDark="/idi-logo-white.webp"
             alt="Inclusive Development International"
           />
-          {BUILD_DATE ? <FooterBlock.LastUpdated date={BUILD_DATE} /> : null}
+          <FooterBuildDate />
         </FooterBlock.Column>
 
         <FooterBlock.Column justify="left">
