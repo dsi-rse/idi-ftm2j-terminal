@@ -45,14 +45,13 @@ export function TerminalShell({
   return (
     <div className="flex min-h-dvh flex-col md:h-dvh md:overflow-hidden">
       <div className="shrink-0">
-        {/* The bar's default margins match the standard page's content. Here
-            the brand lines up with the sidebar's content edge instead, and
-            the links with the cards' right edge: the pane's 16px padding
-            plus its 9px scrollbar, whose width is set in `globals.css`.
-            Only from `lg`, where the full bar shows: below it the phone menu
-            repeats the default margins, and the brand would jump when the
-            menu opens. */}
-        <Navbar className="lg:ml-3 lg:mr-[calc(1rem+9px)]" />
+        {/* Standard pages reserve a 9px document scrollbar gutter (width set
+            in `globals.css`), which this shell drops, since its pane scrolls
+            instead. Adding those 9px to the bar's right margin keeps its links
+            where they are on every other page, and ends them where the cards
+            end: the pane's 16px padding plus its 9px scrollbar. From `lg`
+            only, like the bar's own margins. */}
+        <Navbar className="lg:mr-[calc(1rem+9px)]" />
       </div>
       <div className="flex flex-1 md:min-h-0">
         {sidebar ? <div className="shrink-0">{sidebar}</div> : null}
