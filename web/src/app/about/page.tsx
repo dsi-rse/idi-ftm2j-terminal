@@ -219,8 +219,11 @@ export default function AboutPage() {
                 <Article.Body.Section.CardItem label="What it shows">
                   Loans, credit facilities, and bonds the company has announced
                   in SEC filings, with the amount, currency, status, and
-                  involved parties. Each links to its record in the Commercial
-                  Debt Tracker.
+                  involved parties. Each links to its record in the{" "}
+                  <Article.Body.Link href={COMMERCIAL_DEBT_TRACKER_URL}>
+                    Commercial Debt Tracker
+                  </Article.Body.Link>
+                  .
                 </Article.Body.Section.CardItem>
                 <Article.Body.Section.CardItem label="Why it matters">
                   Many banks have adopted environmental and social policies, and
