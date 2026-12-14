@@ -209,8 +209,9 @@ export default function AboutPage() {
                 </Article.Body.Section.CardItem>
                 <Article.Body.Section.CardItem label="Keep in mind">
                   Holdings are reported quarterly, so they are a snapshot rather
-                  than a live position. Individuals and institutions below the
-                  SEC&rsquo;s reporting threshold don&rsquo;t appear.
+                  than a live position. Holdings are reported by the
+                  shareholder, so only large shareholders above the SEC&rsquo;s
+                  reporting threshold will appear.
                 </Article.Body.Section.CardItem>
               </Article.Body.Section.Card>
 
