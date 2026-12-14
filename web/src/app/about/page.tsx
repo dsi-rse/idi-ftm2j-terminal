@@ -226,6 +226,7 @@ export default function AboutPage() {
                   .
                 </Article.Body.Section.CardItem>
                 <Article.Body.Section.CardItem label="Why it matters">
+                  Lenders may have leverage over a company&rsquo;s decisions.
                   Many banks have adopted environmental and social policies, and
                   knowing which ones finance a company lets you measure their
                   lending against those commitments.
