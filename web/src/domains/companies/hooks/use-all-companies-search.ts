@@ -24,8 +24,8 @@ const DEBOUNCE_MS = 200;
  * `waste` would rank a company that merely owns something named "Waste" beside
  * the company actually called Waste Connections.
  *
- * With no query there is no relevance to preserve — the tab is browsing all
- * 2,000 companies — and alphabetical is the only order that makes sense.
+ * With no query there is no relevance to preserve — the tab is browsing every
+ * company — and alphabetical is the only order that makes sense.
  *
  * A general ordering scheme for the corpus is issue #39; this is scoped to the
  * query-present case.

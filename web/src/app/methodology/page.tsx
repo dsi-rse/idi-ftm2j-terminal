@@ -91,10 +91,6 @@ export default function MethodologyPage() {
             <Article.Body.Section.Title>
               What FTM2J covers
             </Article.Body.Section.Title>
-            {/* NOTE: The site prerenders at most 2,000 company pages, a
-                hosting limit (MAX_COMPANY_PAGES in domains/companies/
-                dataset.ts), not a data decision. Decide whether to state the
-                number; the plan says scope is described in prose. */}
             <Article.Body.Section.Paragraph>
               FTM2J covers companies that file with the US Securities and
               Exchange Commission (SEC) and exist in LSEG PermID, a public

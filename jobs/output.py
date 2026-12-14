@@ -73,18 +73,15 @@ def index_shard(perm_id: str) -> str:
 def build_index_entry(company: dict) -> dict:
     """The light per-company record written to `index.ndjson`.
 
-    Carries only what page selection and search need without loading a
-    company's heavy nested lists: identity fields, every registrant CIK (the
-    web reader pins allowlisted CIKs to a page regardless of rank), and the
-    content-depth counts `generateStaticParams` sorts on. Reading the full
-    detail for all companies just to pick and order a subset is what did not
-    scale.
+    Carries only what page selection and the landing page's totals need
+    without loading a company's heavy nested lists: identity fields and the
+    content-depth counts. Reading the full detail for every company just to
+    decide which ones get a page is what did not scale.
     """
     return {
         "permId": company["permId"],
         "name": company["name"],
         "hqCountry": company["hqCountry"],
-        "ciks": [registrant["cik"] for registrant in company["registrants"]],
         # Open instruments only. Closed ones ship but are hidden by default,
         # so the count matches what a reader first sees, the Overview stat,
         # and the landing page's "debt instruments tracked".
