@@ -35,10 +35,28 @@ jobs:
       - name: Pull files from S3
         run: aws s3 sync s3://${{ vars.S3_BUCKET_NAME }}/${{ vars.S3_PUBLISHED_DATA_DIR }} project/${{ vars.INPUT_DATA_DIR }}
 
+      # The dataset only changes when its inputs, the job's code, or the date
+      # does: build_dataset.py drops debt that matured on or before the day it
+      # runs, so the same inputs give a different dataset tomorrow. With all
+      # three unchanged (a web-only change, or a rerun), restore the last output
+      # instead of spending ~8 minutes rebuilding it.
+      - name: Read today's date
+        id: date
+        run: echo "today=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore cached dataset
+        id: dataset-cache
+        uses: actions/cache@v5
+        with:
+          path: ${{ github.workspace }}/project/${{ vars.OUTPUT_DATA_DIR }}
+          key: site-data-${{ env.ENVIRONMENT }}-${{ steps.date.outputs.today }}-${{ hashFiles(format('project/{0}/**', vars.INPUT_DATA_DIR), 'project/jobs/**') }}
+
       - name: Install uv
+        if: steps.dataset-cache.outputs.cache-hit != 'true'
         uses: astral-sh/setup-uv@v7
 
       - name: Install Python dependencies
+        if: steps.dataset-cache.outputs.cache-hit != 'true'
         run: uv sync
         working-directory: project/jobs
 
@@ -46,6 +64,7 @@ jobs:
         run: mkdir -p ${{ github.workspace }}/project/${{ vars.OUTPUT_DATA_DIR }}
 
       - name: Generate JSON dataset for website
+        if: steps.dataset-cache.outputs.cache-hit != 'true'
         run: uv run python build_dataset.py
         working-directory: project/jobs
         env:
@@ -63,7 +82,10 @@ jobs:
           path: ${{ github.workspace }}/project/${{ vars.OUTPUT_DATA_DIR }}
           retention-days: 1
 
-  build:
+  # Build and deploy share one job so the built site (tens of thousands of
+  # files under .open-next/) never has to be uploaded as an artifact and
+  # downloaded again.
+  build-and-deploy:
     needs: fetch-data
     runs-on: ubuntu-latest
     environment: ${{ github.ref_name == 'main' && 'prod' || 'dev' }}
@@ -111,39 +133,6 @@ jobs:
           test -f .open-next/worker.js || (echo "worker.js not found" && exit 1)
           test -d .open-next/assets || (echo "Assets directory not found" && exit 1)
         working-directory: project/web
-
-      - uses: actions/upload-artifact@v6
-        with:
-          name: static-site-${{ github.ref_name }}
-          path: ${{ github.workspace }}/project/web/.open-next/
-          retention-days: 1
-          include-hidden-files: true
-
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment: ${{ github.ref_name == 'main' && 'prod' || 'dev' }}
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          path: project
-
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 10
-
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 24
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-        working-directory: project/web
-
-      - uses: actions/download-artifact@v8
-        with:
-          name: static-site-${{ github.ref_name }}
-          path: ${{ github.workspace }}/project/web/.open-next/
 
       - name: Deploy to Cloudflare Workers
         run: pnpm run deploy -- --env ${{ env.ENVIRONMENT }}
