@@ -1,4 +1,11 @@
 import { Footer as FooterBlock } from "@/blocks";
+import {
+  COMMERCIAL_DEBT_TRACKER_URL,
+  DEBIT_URL,
+  FOLLOWING_THE_MONEY_URL,
+  GITHUB_REPO_URL,
+  SHAREHOLDER_TRACKER_URL,
+} from "@/lib/external-links";
 import { BUILD_DATE } from "@/lib/format-build-date";
 
 const SITE_MAP_LINKS = [
@@ -9,19 +16,10 @@ const SITE_MAP_LINKS = [
 ];
 
 const TOOL_SUITE_LINKS = [
-  { label: "DeBIT", href: "https://debit.inclusivedevelopment.net/" },
-  {
-    label: "Shareholder Tracker",
-    href: "https://sharetracker.inclusivedevelopment.net/",
-  },
-  {
-    label: "Commercial Debt Tracker",
-    href: "https://cdt-demo.uchicago-dsi.org/",
-  },
-  {
-    label: "Follow the Money Toolkit",
-    href: "https://www.followingthemoney.org/",
-  },
+  { label: "DeBIT", href: DEBIT_URL },
+  { label: "Shareholder Tracker", href: SHAREHOLDER_TRACKER_URL },
+  { label: "Commercial Debt Tracker", href: COMMERCIAL_DEBT_TRACKER_URL },
+  { label: "Follow the Money Toolkit", href: FOLLOWING_THE_MONEY_URL },
 ];
 
 /**
@@ -95,7 +93,7 @@ export function Footer() {
           <FooterBlock.LinkedInButtonLink href="https://www.linkedin.com/company/inclusive-development-international/" />
           <FooterBlock.InstagramButtonLink href="https://www.instagram.com/inclusivedevt/" />
           <FooterBlock.BlueskyButtonLink href="https://bsky.app/profile/inclusivedevt.bsky.social" />
-          <FooterBlock.GitHubButtonLink href="https://github.com/dsi-rse/idi-ftm2j-terminal" />
+          <FooterBlock.GitHubButtonLink href={GITHUB_REPO_URL} />
         </FooterBlock.SocialMediaRow>
       </FooterBlock.Row>
     </FooterBlock.Root>

@@ -2,6 +2,10 @@ import { Metadata } from "next";
 
 import { Article, ContentsSidebar, type ContentsEntry } from "@/blocks";
 import { StandardPageLayout } from "@/layouts";
+import {
+  COMMERCIAL_DEBT_TRACKER_URL,
+  SHAREHOLDER_TRACKER_URL,
+} from "@/lib/external-links";
 import { BUILD_DATE } from "@/lib/format-build-date";
 
 /**
@@ -36,14 +40,6 @@ const FORM_6K_URL = "https://www.sec.gov/files/form6-k.pdf";
 /** Reg S-K Item 601(b)(21), the rule that says what an Exhibit 21 must list. */
 const EXHIBIT_21_RULE_URL =
   "https://www.ecfr.gov/current/title-17/section-229.601#p-229.601(b)(21)";
-
-/**
- * The Commercial Debt Tracker's public demo, the same deployment each debt
- * instrument links into (`CDT_DASHBOARD_URL` in `jobs/constants.py`). The
- * footer and About link it too; change all four together.
- */
-const COMMERCIAL_DEBT_TRACKER_URL =
-  "https://cdt-demo.uchicago-dsi.org/";
 
 /**
  * The page's table of contents, shown in the side rail. Each id matches a
@@ -304,7 +300,7 @@ export default function MethodologyPage() {
                   Institutional holdings reported on SEC Form&nbsp;13-F, and
                   holdings disclosed by European public pension funds. This is
                   the data behind the{" "}
-                  <Article.Body.Link href="https://sharetracker.inclusivedevelopment.net/">
+                  <Article.Body.Link href={SHAREHOLDER_TRACKER_URL}>
                     Shareholder Tracker
                   </Article.Body.Link>
                   .

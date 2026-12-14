@@ -2,6 +2,16 @@ import { Metadata } from "next";
 
 import { Article, ContentsSidebar, type ContentsEntry } from "@/blocks";
 import { StandardPageLayout } from "@/layouts";
+import {
+  COMMERCIAL_DEBT_TRACKER_URL,
+  DEBIT_URL,
+  DSI_URL,
+  FOLLOWING_THE_MONEY_URL,
+  GITHUB_REPO_URL,
+  IDI_URL,
+  PERMID_URL,
+  SHAREHOLDER_TRACKER_URL,
+} from "@/lib/external-links";
 import { formatCitation } from "@/lib/format-citation";
 
 /**
@@ -12,20 +22,6 @@ export const metadata: Metadata = {
   description:
     "What FTM2J is, how to use it, and who built it: a free database tracing the subsidiaries, shareholders, and commercial debt of publicly traded companies.",
 };
-
-/**
- * The Commercial Debt Tracker's public demo, the same deployment each debt
- * instrument links into (`CDT_DASHBOARD_URL` in `jobs/constants.py`). The
- * footer and Methodology link it too; change all four together.
- */
-const COMMERCIAL_DEBT_TRACKER_URL =
-  "https://cdt-demo.uchicago-dsi.org/";
-
-/** The University of Chicago Data Science Institute, IDI's partner on FTM2J. */
-const DSI_URL = "https://datascience.uchicago.edu/";
-
-/** LSEG PermID, the public registry whose IDs key each company page. */
-const PERMID_URL = "https://permid.org/";
 
 /**
  * The page's table of contents, shown in the side rail. Each id matches a
@@ -270,7 +266,7 @@ export default function AboutPage() {
             <Article.Body.Section.Paragraph>
               For guidance on finding those pressure points and using what you
               find in advocacy, see{" "}
-              <Article.Body.Link href="https://www.followingthemoney.org/">
+              <Article.Body.Link href={FOLLOWING_THE_MONEY_URL}>
                 Following the Money to Justice
               </Article.Body.Link>
               .
@@ -283,7 +279,7 @@ export default function AboutPage() {
               </Article.Body.Link>
               . It is part of an open-source initiative at the Data Science
               Institute, and its code is available on{" "}
-              <Article.Body.Link href="https://github.com/dsi-rse/idi-ftm2j-terminal">
+              <Article.Body.Link href={GITHUB_REPO_URL}>
                 GitHub
               </Article.Body.Link>
               .
@@ -293,14 +289,14 @@ export default function AboutPage() {
             </Article.Body.Section.Paragraph>
             <Article.Body.Section.List>
               <Article.Body.Section.ListItem>
-                <Article.Body.Link href="https://debit.inclusivedevelopment.net/">
+                <Article.Body.Link href={DEBIT_URL}>
                   DeBIT
                 </Article.Body.Link>{" "}
                 tracks investment projects disclosed by development finance
                 institutions.
               </Article.Body.Section.ListItem>
               <Article.Body.Section.ListItem>
-                <Article.Body.Link href="https://sharetracker.inclusivedevelopment.net/">
+                <Article.Body.Link href={SHAREHOLDER_TRACKER_URL}>
                   Shareholder Tracker
                 </Article.Body.Link>{" "}
                 shows who holds shares in a given company.
@@ -316,7 +312,7 @@ export default function AboutPage() {
               Inclusive Development International supports communities around
               the world to defend their rights and resources in the face of
               harmful corporate activities.{" "}
-              <Article.Body.Link href="https://www.inclusivedevelopment.net/">
+              <Article.Body.Link href={IDI_URL}>
                 Learn more about IDI
               </Article.Body.Link>
               .
