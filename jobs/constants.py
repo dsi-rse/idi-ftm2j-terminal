@@ -103,20 +103,25 @@ CDT_LENDER_DISCLOSURE_COLLECTIVE_PRESENT = "collective_present"
 CDT_DASHBOARD_URL = "https://cdt-demo.uchicago-dsi.org"
 
 # The `lifecycle.py` statuses that mean an instrument is no longer a live
-# obligation. Those instruments never reach the frontend; every other status,
-# including no status at all, renders.
+# obligation. Those instruments still ship, flagged `closed: true`, and the
+# frontend hides them until the reader clicks "Show" -- as the CDT
+# dashboard hides every `Closed*` status by default. Every other status,
+# including no status at all, is open and counted in `debtCount`.
 DEBT_CLOSED_STATUSES = frozenset({"closed", "expected_closed"})
 
 # How each rendered `lifecycle.py` status reads, exactly as the CDT dashboard
 # prints it (`STATUS_LABELS` and `formatStatus` in its `src/lib/`), so a reader
 # moving between the two sites sees the same words. An instrument with no
 # status reads "Unknown"; `active` with the subtype `likely` reads
-# "Active - likely". These strings are the members of the `status` union in
-# `web/src/types/domain.ts`.
+# "Active - likely"; `closed` always carries its cause, so it reads
+# "Closed - repaid" and never a bare "Closed". These strings are the members
+# of the `status` union in `web/src/types/domain.ts`.
 DEBT_STATUS_LABELS = {
     "announced": "Announced",
     "active": "Active",
     "expected_active": "Active - expected",
+    "closed": "Closed",
+    "expected_closed": "Closed - expected",
 }
 DEBT_STATUS_UNKNOWN = "Unknown"
 
@@ -130,6 +135,15 @@ DEBT_STATUS_RENDERED_LABELS = frozenset(
         "Active",
         "Active - likely",
         "Active - expected",
+        # `closed` with each of `lifecycle.CLOSED_STATUS_SUBTYPES`. A bare
+        # "Closed" is deliberately absent: `lifecycle.py` always names the
+        # cause, so one reaching here means its contract changed.
+        "Closed - terminated",
+        "Closed - repaid",
+        "Closed - exchanged",
+        "Closed - defaulted",
+        "Closed - superseded",
+        "Closed - expected",
         DEBT_STATUS_UNKNOWN,
     }
 )

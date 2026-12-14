@@ -83,7 +83,12 @@ def build_index_entry(company: dict) -> dict:
         "name": company["name"],
         "hqCountry": company["hqCountry"],
         "ciks": [registrant["cik"] for registrant in company["registrants"]],
-        "debtCount": len(company["currentCommercialDebt"]),
+        # Open instruments only. Closed ones ship but are hidden by default,
+        # so the count matches what a reader first sees, the Overview stat,
+        # and the landing page's "debt instruments tracked".
+        "debtCount": sum(
+            not instrument["closed"] for instrument in company["currentCommercialDebt"]
+        ),
         "subsidiaryCount": len(company["currentCorporateRelationships"]),
         "shareholderCount": len(company["currentShareholders"]),
     }

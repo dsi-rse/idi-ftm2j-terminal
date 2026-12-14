@@ -63,7 +63,9 @@ function Header({ stats }: LandingProps) {
     countTile(stats?.companies, "companies tracked"),
     countTile(stats?.subsidiaries, "subsidiaries disclosed"),
     countTile(stats?.shareholdings, "investments tracked"),
-    countTile(stats?.debtInstruments, "debt instruments tracked"),
+    // Open instruments only: `debtCount` leaves out closed ones, which ship
+    // but are hidden by default, so the label says which instruments it counts.
+    countTile(stats?.debtInstruments, "open debt instruments"),
   ];
   return (
     // The grid centers this column against the globe; `md:pb-25.5` (102px)

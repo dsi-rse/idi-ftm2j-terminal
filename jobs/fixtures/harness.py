@@ -436,6 +436,9 @@ class FixtureResult:
     records: list[dict]
     log: list[logging.LogRecord] = field(default_factory=list)
     error: str | None = None
+    # The `index.ndjson` entries, in file order -- the light records
+    # `generateStaticParams` and the landing stats read, counts included.
+    index: list[dict] = field(default_factory=list)
 
     def by_permid(self, perm_id: str) -> dict:
         """Returns the single record for a PermID.
@@ -447,6 +450,19 @@ class FixtureResult:
         if len(matches) != 1:
             raise AssertionError(
                 f"Expected exactly one record for PermID {perm_id}, got {len(matches)}"
+            )
+        return matches[0]
+
+    def index_entry(self, perm_id: str) -> dict:
+        """Returns the single `index.ndjson` entry for a PermID.
+
+        Raises:
+            `AssertionError` if there is not exactly one.
+        """
+        matches = [e for e in self.index if e["permId"] == perm_id]
+        if len(matches) != 1:
+            raise AssertionError(
+                f"Expected exactly one index entry for PermID {perm_id}, got {len(matches)}"
             )
         return matches[0]
 
@@ -657,8 +673,21 @@ def run_build(
                     os.environ[key] = value
 
         records = _read_records(output_dir)
+        index = _read_index(output_dir)
 
-    return FixtureResult(records=records, log=capture.records)
+    return FixtureResult(records=records, log=capture.records, index=index)
+
+
+def _read_index(output_dir: Path) -> list[dict]:
+    """Returns the `index.ndjson` entries, or none if the build wrote no index."""
+    index_path = output_dir / "index.ndjson"
+    if not index_path.exists():
+        return []
+    return [
+        json.loads(line)
+        for line in index_path.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
 
 
 def _read_records(output_dir: Path) -> list[dict]:
