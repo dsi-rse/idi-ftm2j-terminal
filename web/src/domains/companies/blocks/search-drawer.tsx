@@ -424,8 +424,8 @@ export function CompanySearchDrawer({ activeRank }: CompanySearchDrawerProps) {
               render={
                 <button
                   type="button"
-                  aria-label="How do I use this tool?"
-                  title="How do I use this tool?"
+                  aria-label="How do I use FTM2J?"
+                  title="How do I use FTM2J?"
                   className={cn(
                     "inline-flex text-muted hover:text-foreground cursor-pointer",
                     "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
@@ -522,7 +522,7 @@ export function CompanySearchDrawer({ activeRank }: CompanySearchDrawerProps) {
                 emptyMessage={
                   hasQuery && hasRecent
                     ? "No matches in Recent."
-                    : "Nothing recent yet — visit a company to see it here."
+                    : "No recently viewed companies."
                 }
               />
             </Tabs.Panel>
@@ -535,7 +535,7 @@ export function CompanySearchDrawer({ activeRank }: CompanySearchDrawerProps) {
                 emptyMessage={
                   hasQuery && hasSaved
                     ? "No matches in Saved."
-                    : "No saved companies. Tap the star to bookmark one."
+                    : "No saved companies. Click the star to save one."
                 }
               />
             </Tabs.Panel>

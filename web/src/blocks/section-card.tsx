@@ -43,6 +43,10 @@ type SectionCardProps = {
  *
  * The `expanded` prop lets a section render one variant inline (paginated,
  * compact) and a fuller variant inside the modal.
+ *
+ * The About page's how-to draws look-alikes of these cards (`Article.Body.
+ * Section.Card` in `blocks/article.tsx`), copying the border, fill, padding,
+ * and title type; restyle both together.
  */
 export function SectionCard({
   id,
