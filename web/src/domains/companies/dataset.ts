@@ -51,10 +51,31 @@ export type CompanyIndexEntry = {
   name: string;
   hqCountry: string | null;
   ciks: string[];
+  /** Open instruments only; closed ones are counted apart. */
   debtCount: number;
+  /**
+   * Closed instruments, shown behind the debt section's toggle. Absent from an
+   * index written before the field existed, so read it as 0 then.
+   */
+  closedDebtCount?: number;
   subsidiaryCount: number;
   shareholderCount: number;
 };
+
+/**
+ * Whether a company has anything to show beyond its company info: any debt
+ * (open or closed), subsidiaries, or shareholders. Only those companies get a
+ * page; the rest would render empty sections and only crowd search. Mirrors
+ * `section_presence` in `jobs/output.py`, which logs how many companies fall
+ * on each side, and the Methodology page states the rule.
+ */
+function hasPageContent(entry: CompanyIndexEntry): boolean {
+  return (
+    entry.debtCount + (entry.closedDebtCount ?? 0) > 0 ||
+    entry.subsidiaryCount > 0 ||
+    entry.shareholderCount > 0
+  );
+}
 
 /**
  * The detail-file subdirectory for a PermID. Mirrors `index_shard` in
@@ -190,6 +211,7 @@ function readIndex(): CompanyIndexEntry[] {
  * `generateStaticParams` and every render share them.
  */
 let indexCache: CompanyIndexEntry[] | undefined;
+let pageableCache: CompanyIndexEntry[] | undefined;
 let selectedCache: CompanyIndexEntry[] | undefined;
 const detailCache = new Map<string, Company>();
 
@@ -198,11 +220,19 @@ function loadIndex(): CompanyIndexEntry[] {
   return indexCache;
 }
 
+/** Every company with something to show (see `hasPageContent`). */
+function pageableIndex(): CompanyIndexEntry[] {
+  pageableCache ??= loadIndex().filter(hasPageContent);
+  return pageableCache;
+}
+
 /**
  * Corpus-wide counts for the landing page, summed from the index the build
- * already reads. "Companies" is every company in the dataset, not the capped
- * page set: the cap is a billing constraint (see `MAX_COMPANY_PAGES`), not a
- * statement about coverage. Subsidiaries are relationship rows (a subsidiary
+ * already reads. "Companies" is every company with something to show (see
+ * `hasPageContent`), not the capped page set: the cap is a billing constraint
+ * (see `MAX_COMPANY_PAGES`), not a statement about coverage. Companies with
+ * company info only are left out, matching the rule for who gets a page.
+ * Subsidiaries are relationship rows (a subsidiary
  * of two parents is two relationships) and shareholdings are holding rows, not
  * distinct investors -- the same definitions the Overview cards count by.
  */
@@ -219,7 +249,7 @@ export type CorpusStats = {
  * placeholder rather than a fabricated number.
  */
 export function corpusStats(): CorpusStats | null {
-  const all = loadIndex();
+  const all = pageableIndex();
   if (all.length === 0) return null;
   const stats: CorpusStats = {
     companies: all.length,
@@ -236,12 +266,13 @@ export function corpusStats(): CorpusStats | null {
 }
 
 /**
- * The companies that get a prerendered page: the allowlist first, then the
- * best-ranked of the rest up to the cap.
+ * The companies that get a prerendered page: of those with something to show
+ * (see `hasPageContent`), the allowlist first, then the best-ranked of the
+ * rest up to the cap.
  */
 export function selectedIndex(): CompanyIndexEntry[] {
   selectedCache ??= (() => {
-    const all = loadIndex();
+    const all = pageableIndex();
     if (all.length <= MAX_COMPANY_PAGES) return all;
     const pinned = pinnedEntries(all);
     if (pinned.length >= MAX_COMPANY_PAGES) {

@@ -2039,6 +2039,8 @@ def debt_count_is_open_instruments_only() -> None:
     }, _statuses(debt)
     count = result.index_entry("5000000001")["debtCount"]
     assert count == 1, f"debtCount should count only the open instrument, got {count}"
+    closed = result.index_entry("5000000001")["closedDebtCount"]
+    assert closed == 1, f"closedDebtCount should count the repaid one, got {closed}"
 
 
 def debt_every_rendered_instrument_carries_a_date() -> None:
@@ -2225,6 +2227,36 @@ def shareholders_cusip_conflict_resolves_by_recency() -> None:
     assert conflict, f"expected a CUSIP-conflict WARNING, got {result.warnings()}"
 
 
+# ---------------------------------------------------------------------------
+# Section coverage -- which companies get a page
+# ---------------------------------------------------------------------------
+
+
+def coverage_logs_every_section_combination() -> None:
+    """The build logs a count for each mix of debt, subsidiaries, and
+    shareholders, and still writes every company.
+
+    The web build skips companies with no section when it picks pages, so the
+    dataset itself stays complete. Here 5000000001 has a subsidiary and its
+    companion has nothing, so one company gets a page and one does not.
+    """
+    result = run_build(
+        company_rows({}, COMPANION),
+        structure_rows({}),
+    )
+    assert len(result.records) == 2, f"expected both written, got {len(result.records)}"
+
+    info = result.messages(logging.INFO)
+    for line in (
+        "  subsidiaries: 1",
+        "  none (company info only): 1",
+        "  debt + subsidiaries + shareholders: 0",
+    ):
+        assert line in info, f"missing coverage line {line!r} in {info}"
+    summary = [m for m in info if "have at least one section" in m]
+    assert summary and summary[0].startswith("1 of 2 companies"), summary
+
+
 CASES = [
     smoke_single_cik,
     smoke_unmatched_cik_fails_the_build,
@@ -2309,4 +2341,5 @@ CASES = [
     shareholders_unresolved_cusip_is_dropped_not_failed,
     shareholders_cusip_conflict_resolves_by_recency,
     shareholders_sorted_by_market_value_descending,
+    coverage_logs_every_section_combination,
 ]
