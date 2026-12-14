@@ -20,6 +20,9 @@ export const metadata: Metadata = {
 const COMMERCIAL_DEBT_TRACKER_URL =
   "https://commercial-debt-tracker-dashboard-dev.uchicago-dsi-account.workers.dev/";
 
+/** LSEG PermID, the public registry whose IDs key each company page. */
+const PERMID_URL = "https://permid.org/";
+
 /**
  * The page's table of contents, shown in the side rail. Each id matches a
  * section or subsection below, so a renamed heading needs its entry here
@@ -112,11 +115,12 @@ export default function AboutPage() {
             <Article.Body.Section.Topic title="Search for a company">
               <Article.Body.Section.Paragraph>
                 Use the search bar on the home page to find a company. You can
-                search by company name, ticker, or PermID, or by the name of one
-                of its subsidiaries. Searching by subsidiary is useful when you
-                want to know the parent company of a project or a local
-                operator. The results show the parent company, with the matching
-                subsidiary listed beneath it.
+                search by company name, ticker, or{" "}
+                <Article.Body.Link href={PERMID_URL}>PermID</Article.Body.Link>,
+                or by the name of one of its subsidiaries. Searching by
+                subsidiary is useful when you want to know the parent company of
+                a project or a local operator. The results show the parent
+                company, with the matching subsidiary listed beneath it.
               </Article.Body.Section.Paragraph>
               <Article.Body.Section.Paragraph>
                 You can return to search from anywhere on the site using the
