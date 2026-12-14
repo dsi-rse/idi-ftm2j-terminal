@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 
+import { PAGE_SIZE } from "@/domains/companies/browse-page";
 import {
   type CompanySearchMeta,
   useCompaniesStore,
@@ -12,7 +13,6 @@ import type { MatchSegment, SubsidiaryMatch } from "@/lib/match-subsidiaries";
 import { parseJsonList } from "@/lib/parse-json-list";
 import type { PagefindCompanyMeta } from "@/types/company-search";
 
-export const PAGE_SIZE = 10;
 const DEBOUNCE_MS = 200;
 /**
  * Alphabetical order, applied only to the empty query.

@@ -4,6 +4,8 @@ import { cache } from "react";
 
 import type { Company } from "@/types/domain";
 
+import { PAGE_SIZE } from "./browse-page";
+
 /**
  * Build-time access to the company dataset the static site is generated from.
  *
@@ -151,21 +153,29 @@ export function selectedIndex(): CompanyIndexEntry[] {
 }
 
 /**
- * A company's position in the search rail's browse order, or `null` if it has
- * no page. The rail's ALL tab with an empty query lists every prerendered
- * company sorted by Pagefind on the `companyName` sort key, and Pagefind sorts
- * strings by code point -- "A-Smart" before "A2A", uppercase before lowercase.
- * Plain `<` comparison on the same names reproduces that order, so the rail can
- * open on the page holding the current company without loading every result.
+ * The search rail's browse page (1-based) that holds a company, or `null` if
+ * it has no page. The rail's ALL tab with an empty query lists every
+ * prerendered company sorted by Pagefind on the `companyName` sort key, and
+ * Pagefind sorts strings by code point -- "A-Smart" before "A2A", uppercase
+ * before lowercase. Plain `<` comparison on the same names reproduces that
+ * order, so the rail can open on the page holding the current company without
+ * loading every result.
+ *
+ * The page number, not the company's position, is what goes into each
+ * prerendered page. A position shifts for every company after any one that is
+ * added, removed or renamed, so it would change nearly every page on a data
+ * refresh and defeat uploading only the pages that changed. A page number
+ * shifts only for the companies that cross a page boundary.
  */
 let rankCache: Map<string, number> | undefined;
-export function browseRank(permId: string): number | null {
+export function browsePage(permId: string): number | null {
   rankCache ??= new Map(
     [...selectedIndex()]
       .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
       .map((entry, i) => [entry.permId, i] as const),
   );
-  return rankCache.get(permId) ?? null;
+  const rank = rankCache.get(permId);
+  return rank == null ? null : Math.floor(rank / PAGE_SIZE) + 1;
 }
 
 /**
