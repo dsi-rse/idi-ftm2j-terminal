@@ -63,14 +63,19 @@ once and served as `immutable`; a prefix is never overwritten.
 
 [`deploy.yaml`](../.github/workflows/deploy.yaml) runs on pushes to `dev` and
 `main`, and on manual dispatch.
+[`weekly-rebuild.yaml`](../.github/workflows/weekly-rebuild.yaml) dispatches it
+on `main` every Monday at 06:00 UTC, so prod gains a snapshot weekly when
+upstream data changes.
 
-1. **build** reads `snapshots.json` through the authenticated S3 API (a 404
-   means no history yet; any other error fails the run), runs
-   `pnpm run export`, then builds the site against the new manifest.
-2. **deploy** uploads `snapshots/<id>/` (manifest.json last), checks that every
-   file the page links answers on `DOWNLOADS_BASE_URL`, deploys the Worker,
-   and only then writes `snapshots.json`. The index never names a snapshot the
-   live site does not know.
+Its `build-and-deploy` job, in order:
+
+1. Reads `snapshots.json` through the authenticated S3 API (a 404 means no
+   history yet; any other error fails the run), runs `pnpm run export`, then
+   builds the site against the new manifest.
+2. Uploads `snapshots/<id>/` (manifest.json last), checks that every file the
+   page links answers on `DOWNLOADS_BASE_URL`, deploys the Worker, and only
+   then writes `snapshots.json`. The index never names a snapshot the live
+   site does not know.
 
 If the data has not changed since the latest snapshot, the export reuses it
 (the manifest carries `reused: <id>`), nothing is uploaded and the index is

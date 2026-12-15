@@ -43,9 +43,9 @@ function linker(baseUrl: string): Snapshot["url"] {
 
 /**
  * The snapshot must cover exactly the companies that have pages. Both this
- * build and the export call `selectedIndex()`, but its result depends on
- * `MAX_COMPANY_PAGES` and the priority list, so a variable set on one step
- * and not the other would quietly make them disagree. Fail the build instead.
+ * build and the export call `selectedIndex()`, but its result depends on the
+ * index under `INPUT_DATA_DIR`, so pointing the two steps at different data
+ * would quietly make them disagree. Fail the build instead.
  */
 function checkSelection(manifest: Manifest): void {
   const pages = selectedIndex().map((entry) => entry.permId);
@@ -69,7 +69,7 @@ function checkSelection(manifest: Manifest): void {
       (!missing.length && !extra.length
         ? "; same companies, different order"
         : "") +
-      ". Run `pnpm run export` with the same INPUT_DATA_DIR and MAX_COMPANY_PAGES as the build.",
+      ". Run `pnpm run export` with the same INPUT_DATA_DIR as the build.",
   );
 }
 

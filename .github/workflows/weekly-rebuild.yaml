@@ -1,0 +1,30 @@
+name: Weekly rebuild
+
+# Rebuilds prod every Monday so the site picks up new upstream data without a
+# code push. With no change under web/, the build ID stays the same and the
+# deploy uploads only the pages whose data changed.
+#
+# This dispatches CI/CD on main instead of carrying a cron in deploy.yaml:
+# scheduled workflows always run on the default branch (dev), and the prod
+# environment only accepts deploys from main. A workflow_dispatch sent with
+# GITHUB_TOKEN still starts a run, unlike most events that token raises.
+#
+# GitHub emails a failed scheduled run to whoever last edited this cron line,
+# and disables scheduled workflows in a public repo after 60 days with no
+# activity.
+on:
+  schedule:
+    - cron: "0 6 * * 1" # Mondays 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run CI/CD on main
+        run: gh workflow run deploy.yaml --ref main --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}

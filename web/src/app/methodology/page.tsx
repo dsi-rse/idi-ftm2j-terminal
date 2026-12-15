@@ -7,7 +7,7 @@ import {
   PERMID_URL,
   SHAREHOLDER_TRACKER_URL,
 } from "@/lib/external-links";
-import { BUILD_DATE } from "@/lib/format-build-date";
+import { RebuildDateParagraph } from "@/views/build-date";
 
 /**
  * Metadata for the "Methodology" page.
@@ -91,10 +91,6 @@ export default function MethodologyPage() {
             <Article.Body.Section.Title>
               What FTM2J covers
             </Article.Body.Section.Title>
-            {/* NOTE: The site prerenders at most 2,000 company pages, a
-                hosting limit (MAX_COMPANY_PAGES in domains/companies/
-                dataset.ts), not a data decision. Decide whether to state the
-                number; the plan says scope is described in prose. */}
             <Article.Body.Section.Paragraph>
               FTM2J covers companies that file with the US Securities and
               Exchange Commission (SEC) and exist in LSEG PermID, a public
@@ -413,12 +409,7 @@ export default function MethodologyPage() {
               </Article.Body.Section.List>
             </Article.Body.Section.Topic>
             <Article.Body.Section.Topic title="When FTM2J collects it">
-              {BUILD_DATE ? (
-                <Article.Body.Section.Paragraph>
-                  FTM2J was last rebuilt from the latest processed data on{" "}
-                  {BUILD_DATE}.
-                </Article.Body.Section.Paragraph>
-              ) : null}
+              <RebuildDateParagraph />
               <Article.Body.Section.Paragraph>
                 Each source is collected and processed on a scheduled pipeline,
                 and the site is rebuilt from the latest processed data on a

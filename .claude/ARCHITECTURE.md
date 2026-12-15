@@ -100,8 +100,9 @@ that most pages share.
 
 ### [hooks/](../web/src/hooks/)
 
-Only hooks that are genuinely sitewide belong here (currently just
-[use-site-search.ts](../web/src/hooks/use-site-search.ts)). A hook does not
+Only hooks that are genuinely sitewide belong here (currently
+[use-site-search.ts](../web/src/hooks/use-site-search.ts) and
+[use-build-date.ts](../web/src/hooks/use-build-date.ts)). A hook does not
 graduate to this folder until a second caller from another layer needs it.
 Domain-specific hooks live inside their domain.
 
@@ -291,9 +292,19 @@ manually (Base UI forwards refs internally).
 - Routes set `export const dynamic = "force-static"` and
   `export const dynamicParams = false`.
 - Data comes from `INPUT_DATA_DIR` at build time: a light `index.ndjson`
-  selects and orders the pages to prerender, and each page reads only its own
+  selects the pages to prerender, and each page reads only its own
   `detail/<shard>/<permId>.json`. The access layer lives in
   [domains/companies/dataset.ts](../web/src/domains/companies/dataset.ts).
+- A page's output must depend only on the code and that page's own data, so
+  an unchanged page is byte-identical from one build to the next and the
+  deploy skips uploading it. Nothing that changes every build -- a timestamp,
+  `Date.now()`, a `NEXT_PUBLIC_*` value set per build -- may be rendered into a
+  page or inlined into a JS chunk (chunks are referenced from every page). The
+  build date lives in `public/build.json` and is read in the browser through
+  [useBuildDate](../web/src/hooks/use-build-date.ts). Corpus-wide values that
+  shift when any company is added, such as a company's alphabetical position,
+  churn every page the same way; pass the coarsest value the page needs (see
+  `browsePage` in `dataset.ts`).
 - There is no server runtime. If you need request-time data, the answer is
   probably "generate more static params" or "move it client-side."
 
@@ -316,6 +327,8 @@ manually (Base UI forwards refs internally).
 - Introduce `export default` outside the Next-required files.
 - Hardcode hex colors in JSX or Tailwind arbitrary values.
 - Add request-time fetching — the site is static.
+- Render a per-build value (a timestamp, a per-build env var) into a page or a
+  JS chunk — it re-uploads every page on every deploy.
 - Move a hook to top-level `hooks/` until a second, cross-layer caller exists.
 
 ## Verification

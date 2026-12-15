@@ -10,10 +10,7 @@ import { Tabs } from "@/components/tabs";
 import { Popover } from "@/components/popover";
 
 import type { CompanySearchHookReturn } from "../hooks/use-all-companies-search";
-import {
-  PAGE_SIZE,
-  useAllCompaniesSearch,
-} from "../hooks/use-all-companies-search";
+import { useAllCompaniesSearch } from "../hooks/use-all-companies-search";
 import { useRecentCompaniesSearch } from "../hooks/use-recent-companies-search";
 import { useSavedCompaniesSearch } from "../hooks/use-saved-companies-search";
 import {
@@ -282,14 +279,14 @@ function ResizeHandle({
 
 type CompanySearchDrawerProps = {
   /**
-   * The current company's position in the ALL tab's browse order (see
-   * `browseRank`), so the rail opens on the page that holds it and the row is
-   * highlighted rather than the list sitting on page 1 regardless.
+   * The ALL tab's browse page that holds the current company (see
+   * `browsePage`), so the rail opens on it and the row is highlighted rather
+   * than the list sitting on page 1 regardless.
    */
-  activeRank?: number | null;
+  activePage?: number | null;
 };
 
-export function CompanySearchDrawer({ activeRank }: CompanySearchDrawerProps) {
+export function CompanySearchDrawer({ activePage }: CompanySearchDrawerProps) {
   const searchQuery = useCompaniesStore((s) => s.searchQuery);
   const setPage = useCompaniesStore((s) => s.setPage);
   const setSearchQuery = useCompaniesStore((s) => s.setSearchQuery);
@@ -356,11 +353,11 @@ export function CompanySearchDrawer({ activeRank }: CompanySearchDrawerProps) {
   // query typed, show the browse page that holds it. A typed query is the
   // reader's own view of the list and is left alone.
   useEffect(() => {
-    if (activeRank == null || searchQuery.trim() !== "") return;
-    setPage("all", Math.floor(activeRank / PAGE_SIZE) + 1);
+    if (activePage == null || searchQuery.trim() !== "") return;
+    setPage("all", activePage);
     // Re-run only when the company changes, not when the query is edited.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeCompanyId, activeRank, setPage]);
+  }, [activeCompanyId, activePage, setPage]);
 
   // Choosing a company is the end of a phone search: the sheet covers the
   // page, so it closes to show the profile it just opened.

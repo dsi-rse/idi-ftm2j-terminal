@@ -12,6 +12,7 @@ import type {
 import { companyDownloadName } from "@/domains/companies/export/download-name";
 import type { TableName } from "@/domains/companies/export/tables";
 import { EXPORT_TABLES } from "@/domains/companies/export/tables";
+import { useBuildTimestamp } from "@/hooks/use-build-date";
 import { SITE_URL } from "@/lib/site-url";
 import { cn } from "@/lib/utils";
 import type { Company } from "@/types/domain";
@@ -29,15 +30,6 @@ type CompanyDownloadButtonProps = {
    */
   expectedRows: ExpectedRows;
 };
-
-/**
- * The UTC day the site was built, `YYYY-MM-DD`. Names the zip and heads its
- * dictionary. The build stamps `NEXT_PUBLIC_BUILD_TIME` (next.config.ts); the
- * reader's clock is only a fallback for a build without it.
- */
-const BUILD_DAY = (
-  process.env.NEXT_PUBLIC_BUILD_TIME ?? new Date().toISOString()
-).slice(0, 10);
 
 /** Rows the browser holds that differ from what the server counted, as a sentence, or null. */
 function rowMismatch(
@@ -109,6 +101,12 @@ export function CompanyDownloadButton({
 }: CompanyDownloadButtonProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The UTC day the site was built, `YYYY-MM-DD`; names the zip and heads its
+  // dictionary. It loads from `public/build.json` (see `useBuildTimestamp`)
+  // rather than being inlined, so pages stay identical between builds. The
+  // reader's clock is only a fallback if it has not loaded.
+  const builtAt = useBuildTimestamp();
+  const buildDay = (builtAt ?? new Date().toISOString()).slice(0, 10);
 
   async function handleClick() {
     setError(null);
@@ -122,7 +120,7 @@ export function CompanyDownloadButton({
     setBusy(true);
     const request: CompanyZipRequest = {
       company,
-      options: { siteUrl: SITE_URL, buildDate: BUILD_DAY },
+      options: { siteUrl: SITE_URL, buildDate: buildDay },
     };
     try {
       let bytes: Uint8Array;
@@ -135,7 +133,7 @@ export function CompanyDownloadButton({
         );
         bytes = await buildInline(request);
       }
-      saveFile(bytes, `${companyDownloadName(company, BUILD_DAY)}.zip`);
+      saveFile(bytes, `${companyDownloadName(company, buildDay)}.zip`);
     } catch (cause) {
       console.error(cause);
       setError("Download failed. Reload the page and try again.");
