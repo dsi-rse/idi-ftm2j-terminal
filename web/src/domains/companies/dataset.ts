@@ -276,30 +276,44 @@ export function browseRank(permId: string): number | null {
   return rankCache.get(permId) ?? null;
 }
 
-/** Reads one company's full record from its detail file. */
-export function findCompany(permId: string): Company | undefined {
+/**
+ * Reads one company's full record from its detail file, uncached: every call
+ * reads and parses the file again, and nothing is kept once the caller drops
+ * the record. For code that walks many companies once, such as the bulk
+ * export. `findCompany` would keep each record in memory for the life of the
+ * process (941 MB of heap for the 2,000 richest).
+ */
+export function readCompanyDetail(permId: string): Company | undefined {
   if (!DATA_DIR) return undefined;
+  const detailPath = path.join(
+    DATA_DIR,
+    "detail",
+    detailShard(permId),
+    `${permId}.json`,
+  );
+  if (!fs.existsSync(detailPath)) {
+    // Callers only ask for ids the index vouches for (a page is rendered only
+    // for those: generateStaticParams + dynamicParams=false), so a missing
+    // detail file is an index/detail mismatch in our own build, not a real
+    // 404. Fail the build loudly rather than emit a broken page or download.
+    throw new Error(
+      `Company ${permId} is in the index but has no detail file at ` +
+        `${detailPath}; index.ndjson and detail/ are out of sync.`,
+    );
+  }
+  return JSON.parse(fs.readFileSync(detailPath, "utf-8")) as Company;
+}
+
+/**
+ * Reads one company's full record, cached for the life of the build worker so
+ * `generateMetadata` and the page render share one read. Use
+ * `readCompanyDetail` to walk many companies.
+ */
+export function findCompany(permId: string): Company | undefined {
   if (!detailCache.has(permId)) {
-    const detailPath = path.join(
-      DATA_DIR,
-      "detail",
-      detailShard(permId),
-      `${permId}.json`,
-    );
-    if (!fs.existsSync(detailPath)) {
-      // A page is only rendered for an id the index vouches for
-      // (generateStaticParams + dynamicParams=false), so a missing detail file
-      // is an index/detail mismatch in our own build, not a real 404. Fail the
-      // build loudly rather than emit a broken page.
-      throw new Error(
-        `Company ${permId} is in the index but has no detail file at ` +
-          `${detailPath}; index.ndjson and detail/ are out of sync.`,
-      );
-    }
-    detailCache.set(
-      permId,
-      JSON.parse(fs.readFileSync(detailPath, "utf-8")) as Company,
-    );
+    const company = readCompanyDetail(permId);
+    if (!company) return undefined;
+    detailCache.set(permId, company);
   }
   return detailCache.get(permId);
 }

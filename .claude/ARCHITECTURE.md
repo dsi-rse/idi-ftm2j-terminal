@@ -116,6 +116,12 @@ here.
 Ambient `.d.ts` files (e.g., [pagefind.d.ts](../web/src/types/pagefind.d.ts))
 and shared TypeScript interfaces used across more than one layer.
 
+### [scripts/](../web/scripts/)
+
+Build scripts run with `tsx` (e.g. `export-snapshot.ts`, the bulk download
+export). They sit outside the layer map: a script may import from `src/`,
+and nothing in `src/` imports from `scripts/`.
+
 ## Key patterns
 
 ### Compound components

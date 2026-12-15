@@ -7,7 +7,8 @@
 		"build": "rm -rf .next/server/app .next/server/pages public/pagefind && next build && pagefind --site .next --glob \"server/app/**/*.html\" --output-path public/pagefind",
 		"build:prod": "opennextjs-cloudflare build",
 		"start": "next start",
-		"lint": "eslint src",
+		"lint": "eslint src scripts",
+		"export": "tsx scripts/export-snapshot.ts",
 		"deploy": "opennextjs-cloudflare deploy",
 		"upload": "opennextjs-cloudflare upload",
 		"preview": "opennextjs-cloudflare preview",
@@ -17,6 +18,7 @@
 		"@base-ui/react": "^1.6.0",
 		"@opennextjs/cloudflare": "^1.17.1",
 		"clsx": "^2.1.1",
+		"fflate": "0.8.3",
 		"idb-keyval": "^6.2.6",
 		"lucide-react": "^1.23.0",
 		"next": "16.1.5",
@@ -38,7 +40,9 @@
 		"@types/three": "^0.185.0",
 		"eslint": "^9",
 		"eslint-config-next": "15.4.6",
+		"hyparquet-writer": "0.18.8",
 		"tailwindcss": "^4",
+		"tsx": "4.20.6",
 		"typescript": "^5.7.4",
 		"wrangler": "^4.73.0"
 	}
