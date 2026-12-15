@@ -18,8 +18,7 @@ type SnapshotStalenessNoticeProps = {
  * Warns when the latest snapshot is more than 14 days old. This has to run in
  * the reader's browser, against the reader's clock: a check at build time can
  * never fire once builds have stopped, which is exactly when it is needed
- * (GitHub disables scheduled workflows in public repos after 60 days without
- * activity, and the failure alert can't catch a run that never starts).
+ * (a failure alert can't catch a run that never starts).
  * Decided after mount, so the static HTML and the first render agree.
  */
 export function SnapshotStalenessNotice({

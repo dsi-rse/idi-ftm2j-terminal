@@ -62,7 +62,7 @@ once and served as `immutable`; a prefix is never overwritten.
 ### How CI publishes
 
 [`deploy.yaml`](../.github/workflows/deploy.yaml) runs on pushes to `dev` and
-`main`, weekly (Mondays 06:00 UTC, against `main`), and on manual dispatch.
+`main`, and on manual dispatch.
 
 1. **build** reads `snapshots.json` through the authenticated S3 API (a 404
    means no history yet; any other error fails the run), runs
