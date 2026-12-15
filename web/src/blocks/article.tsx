@@ -378,19 +378,31 @@ ArticleCardItem.displayName = "Article.Body.Section.CardItem";
  * drops the row hover, which would suggest a row can be clicked. Columns share
  * the width unless a column passes a width class; below `min-w-2xl` the box
  * scrolls sideways rather than squeezing the prose into single words.
+ * `layout="auto"` lets a column shrink to its content instead: give it
+ * `w-px whitespace-nowrap` and it is exactly as wide as its widest cell.
  * Fill it with `Article.Body.Section.TableRow`.
  */
 function ArticleTable({
   columns,
+  layout = "fixed",
   children,
-}: PropsWithChildren<{ columns: { label: string; className?: string }[] }>) {
+}: PropsWithChildren<{
+  columns: { label: string; className?: string }[];
+  /** `fixed` (the default) shares the width by column classes; `auto` lets columns fit their content. */
+  layout?: "fixed" | "auto";
+}>) {
   return (
     <div
       className={cn(
         "w-full overflow-x-auto rounded-card border border-muted/25 bg-overlay/40 px-2 py-1",
       )}
     >
-      <table className={cn("w-full min-w-2xl table-fixed border-collapse")}>
+      <table
+        className={cn(
+          "w-full min-w-2xl border-collapse",
+          layout === "fixed" ? "table-fixed" : "table-auto",
+        )}
+      >
         <thead className={cn("border-b border-muted/25")}>
           <tr>
             {columns.map((column) => (

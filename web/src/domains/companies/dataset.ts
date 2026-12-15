@@ -179,14 +179,12 @@ export function browsePage(permId: string): number | null {
 }
 
 /**
- * Reads one company's full record from its detail file.
- *
- * `cache` scopes the result to one page render: `generateMetadata` and the
- * page both call this, and they share one read. A module-level map would also
- * dedupe them, but it would keep every company a build worker renders in
- * memory until the build ends.
+* Reads one company's full record from its detail file, uncached: every call
+ * reads and parses the file again, and nothing is kept once the caller drops
+ * the record. For code that walks many companies once, such as the bulk
+ * export.
  */
-export const findCompany = cache((permId: string): Company | undefined => {
+export function readCompanyDetail(permId: string): Company | undefined {
   if (!DATA_DIR) return undefined;
   const detailPath = path.join(
     DATA_DIR,
@@ -195,14 +193,24 @@ export const findCompany = cache((permId: string): Company | undefined => {
     `${permId}.json`,
   );
   if (!fs.existsSync(detailPath)) {
-    // A page is only rendered for an id the index vouches for
-    // (generateStaticParams + dynamicParams=false), so a missing detail file
-    // is an index/detail mismatch in our own build, not a real 404. Fail the
-    // build loudly rather than emit a broken page.
+    // Callers only ask for ids the index vouches for (a page is rendered only
+    // for those: generateStaticParams + dynamicParams=false), so a missing
+    // detail file is an index/detail mismatch in our own build, not a real
+    // 404. Fail the build loudly rather than emit a broken page or download.
     throw new Error(
       `Company ${permId} is in the index but has no detail file at ` +
         `${detailPath}; index.ndjson and detail/ are out of sync.`,
     );
   }
   return JSON.parse(fs.readFileSync(detailPath, "utf-8")) as Company;
-});
+}
+
+/**
+ * Reads one company's full record for a page render.
+ *
+ * `cache` scopes the result to one render: `generateMetadata` and the page
+ * both call this, and they share one read. A module-level map would also
+ * dedupe them, but it would keep every company a build worker renders in
+ * memory until the build ends. Use `readCompanyDetail` to walk many companies.
+ */
+export const findCompany = cache(readCompanyDetail);

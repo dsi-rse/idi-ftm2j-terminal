@@ -11,6 +11,14 @@ type CitationParts = {
 };
 
 /**
+ * Closes a title with a period unless it already ends in one, so a name like
+ * "Apple Inc." cites as “Apple Inc.” rather than “Apple Inc..”.
+ */
+function endWithPeriod(text: string): string {
+  return /[.?!]$/.test(text) ? text : `${text}.`;
+}
+
+/**
  * The suggested citation for FTM2J or one of its pages. The About page cites the
  * site; a company page's Cite button adds the company and the page address. One
  * builder so the two cannot drift apart.
@@ -26,7 +34,7 @@ export function formatCitation({
 }: CitationParts = {}): string {
   return [
     "Inclusive Development International.",
-    title ? `“${title}.”` : null,
+    title ? `“${endWithPeriod(title.trim())}”` : null,
     "FTM2J Terminal.",
     buildDate ? `Data as of ${buildDate}.` : null,
     url ? `${url}.` : null,

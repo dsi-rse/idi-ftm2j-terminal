@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "snapshots": [
+    {
+      "id": "2026-12-10-11507a0e",
+      "builtAt": "2026-12-10T06:12:44.031Z",
+      "companyCount": 3,
+      "contentHash": "11507a0e2f5e69d5dfa40a62a1bd7b6ee57e6bcd85c67c9b8431b36fff21c437",
+      "manifestPath": "snapshots/2026-12-10-11507a0e/manifest.json",
+      "zip": {
+        "path": "snapshots/2026-12-10-11507a0e/ftm2j-snapshot-2026-12-10-11507a0e.zip",
+        "bytes": 386336,
+        "sha256": "5a49d4f00489c7c47da68609f869934025250ff1e909578b538f5374651e6718"
+      },
+      "changes": {
+        "previousId": "2026-12-03-cba06b57",
+        "added": ["5096331985"],
+        "removed": [],
+        "rowDelta": {
+          "company_info": 1,
+          "subsidiaries": 0,
+          "shareholders": 48,
+          "debt_instruments": 4
+        }
+      }
+    },
+    {
+      "id": "2026-12-03-cba06b57",
+      "builtAt": "2026-12-03T06:14:09.512Z",
+      "companyCount": 2,
+      "contentHash": "cba06b5736faf67e54b07b561eae94395e774c517a7d910a54369e1263ccfbd4",
+      "manifestPath": "snapshots/2026-12-03-cba06b57/manifest.json",
+      "zip": {
+        "path": "snapshots/2026-12-03-cba06b57/ftm2j-snapshot-2026-12-03-cba06b57.zip",
+        "bytes": 384216,
+        "sha256": "8c37a564593a0a39595e810a82a0cda9f505403c492139253371107effcb876d"
+      },
+      "changes": {
+        "previousId": null,
+        "added": [],
+        "removed": [],
+        "rowDelta": {
+          "company_info": 0,
+          "subsidiaries": 0,
+          "shareholders": 0,
+          "debt_instruments": 0
+        }
+      }
+    }
+  ]
+}

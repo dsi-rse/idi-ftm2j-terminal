@@ -26,6 +26,9 @@
 # build timestamp (written by scripts/write-build-info.mjs at build time)
 /public/build.json
 
+# bulk download snapshot (written by `pnpm run export`)
+/.downloads/
+
 # misc
 .DS_Store
 *.pem

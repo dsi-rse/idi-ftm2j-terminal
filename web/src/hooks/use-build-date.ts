@@ -3,19 +3,41 @@ import { useEffect, useState } from "react";
 import { formatBuildDate } from "@/lib/format-build-date";
 
 /**
- * One request per page load, shared by every caller (the footer, the Cite
- * button, the About and Methodology pages).
+ * One request per page load, shared by every caller (the footer, the Cite and
+ * Download buttons, the About and Methodology pages).
  */
 let request: Promise<string | null> | undefined;
 
-function loadBuildDate(): Promise<string | null> {
+function loadBuiltAt(): Promise<string | null> {
   request ??= fetch("/build.json")
     .then((response) =>
       response.ok ? (response.json() as Promise<{ builtAt?: string }>) : null,
     )
-    .then((body) => formatBuildDate(body?.builtAt))
+    .then((body) => body?.builtAt ?? null)
     .catch(() => null);
   return request;
+}
+
+/**
+ * The moment this site was built (ISO 8601), or `null` until it has loaded or
+ * when it is unavailable. For callers that need the raw value, such as a file
+ * name; `useBuildDate` is the formatted day for display. Reads the same
+ * `public/build.json` (see `useBuildDate` for why it is not inlined).
+ */
+export function useBuildTimestamp(): string | null {
+  const [builtAt, setBuiltAt] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    loadBuiltAt().then((loaded) => {
+      if (active) setBuiltAt(loaded);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return builtAt;
 }
 
 /**
@@ -34,17 +56,5 @@ function loadBuildDate(): Promise<string | null> {
  * placeholder.
  */
 export function useBuildDate(): string | null {
-  const [date, setDate] = useState<string | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    loadBuildDate().then((loaded) => {
-      if (active) setDate(loaded);
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  return date;
+  return formatBuildDate(useBuildTimestamp() ?? undefined);
 }
