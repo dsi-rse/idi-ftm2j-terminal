@@ -2,6 +2,16 @@ import { Metadata } from "next";
 
 import { Article, ContentsSidebar, type ContentsEntry } from "@/blocks";
 import { StandardPageLayout } from "@/layouts";
+import {
+  COMMERCIAL_DEBT_TRACKER_URL,
+  DEBIT_URL,
+  DSI_URL,
+  FOLLOWING_THE_MONEY_URL,
+  GITHUB_REPO_URL,
+  IDI_URL,
+  PERMID_URL,
+  SHAREHOLDER_TRACKER_URL,
+} from "@/lib/external-links";
 import { formatCitation } from "@/lib/format-citation";
 
 /**
@@ -12,13 +22,6 @@ export const metadata: Metadata = {
   description:
     "What FTM2J is, how to use it, and who built it: a free database tracing the subsidiaries, shareholders, and commercial debt of publicly traded companies.",
 };
-
-/**
- * The Commercial Debt Tracker has only a development deployment so far; the
- * footer links the same address. Swap in the production URL once it exists.
- */
-const COMMERCIAL_DEBT_TRACKER_URL =
-  "https://commercial-debt-tracker-dashboard-dev.uchicago-dsi-account.workers.dev/";
 
 /**
  * The page's table of contents, shown in the side rail. Each id matches a
@@ -66,12 +69,12 @@ export default function AboutPage() {
           <Article.Body.Section id="about-ftm2j">
             <Article.Body.Section.Title>About FTM2J</Article.Body.Section.Title>
             <Article.Body.Section.Paragraph>
-              FTM2J is a free, open research database that includes publicly
-              traded companies. It consolidates information about companies
-              whose details are spread across separate filings or hidden in
-              dense filing text into one unified view. All data is drawn from
-              public sources, primarily filings with the US Securities and
-              Exchange Commission (SEC).
+              FTM2J is a free, open research database that includes information
+              about publicly traded companies. It consolidates information about
+              companies whose details are spread across separate filings or
+              hidden in dense filing text into one unified view. All data is
+              drawn from public sources, primarily filings with the US
+              Securities and Exchange Commission (SEC).
             </Article.Body.Section.Paragraph>
             <Article.Body.Section.Paragraph>
               FTM2J is designed to be a resource for investigative journalists,
@@ -112,11 +115,12 @@ export default function AboutPage() {
             <Article.Body.Section.Topic title="Search for a company">
               <Article.Body.Section.Paragraph>
                 Use the search bar on the home page to find a company. You can
-                search by company name, ticker, or PermID, or by the name of one
-                of its subsidiaries. Searching by subsidiary is useful when you
-                want to know the parent company of a project or a local
-                operator. The results show the parent company, with the matching
-                subsidiary listed beneath it.
+                search by company name, ticker, or{" "}
+                <Article.Body.Link href={PERMID_URL}>PermID</Article.Body.Link>,
+                or by the name of one of its subsidiaries. Searching by
+                subsidiary is useful when you want to know the parent company of
+                a project or a local operator. The results show the parent
+                company, with the matching subsidiary listed beneath it.
               </Article.Body.Section.Paragraph>
               <Article.Body.Section.Paragraph>
                 You can return to search from anywhere on the site using the
@@ -205,8 +209,9 @@ export default function AboutPage() {
                 </Article.Body.Section.CardItem>
                 <Article.Body.Section.CardItem label="Keep in mind">
                   Holdings are reported quarterly, so they are a snapshot rather
-                  than a live position. Individuals and institutions below the
-                  SEC&rsquo;s reporting threshold don&rsquo;t appear.
+                  than a live position. Holdings are reported by the
+                  shareholder, so only large shareholders above the SEC&rsquo;s
+                  reporting threshold will appear.
                 </Article.Body.Section.CardItem>
               </Article.Body.Section.Card>
 
@@ -214,10 +219,14 @@ export default function AboutPage() {
                 <Article.Body.Section.CardItem label="What it shows">
                   Loans, credit facilities, and bonds the company has announced
                   in SEC filings, with the amount, currency, status, and
-                  involved parties. Each links to its record in the Commercial
-                  Debt Tracker.
+                  involved parties. Each links to its record in the{" "}
+                  <Article.Body.Link href={COMMERCIAL_DEBT_TRACKER_URL}>
+                    Commercial Debt Tracker
+                  </Article.Body.Link>
+                  .
                 </Article.Body.Section.CardItem>
                 <Article.Body.Section.CardItem label="Why it matters">
+                  Lenders may have leverage over a company&rsquo;s decisions.
                   Many banks have adopted environmental and social policies, and
                   knowing which ones finance a company lets you measure their
                   lending against those commitments.
@@ -257,17 +266,20 @@ export default function AboutPage() {
             <Article.Body.Section.Paragraph>
               For guidance on finding those pressure points and using what you
               find in advocacy, see{" "}
-              <Article.Body.Link href="https://www.followingthemoney.org/">
+              <Article.Body.Link href={FOLLOWING_THE_MONEY_URL}>
                 Following the Money to Justice
               </Article.Body.Link>
               .
             </Article.Body.Section.Paragraph>
             <Article.Body.Section.Paragraph>
               FTM2J is a collaborative project between Inclusive Development
-              International and the University of Chicago Data Science
-              Institute. It is part of an open-source initiative at the Data
-              Science Institute, and its code is available on{" "}
-              <Article.Body.Link href="https://github.com/dsi-rse/idi-ftm2j-terminal">
+              International and the{" "}
+              <Article.Body.Link href={DSI_URL}>
+                University of Chicago Data Science Institute
+              </Article.Body.Link>
+              . It is part of an open-source initiative at the Data Science
+              Institute, and its code is available on{" "}
+              <Article.Body.Link href={GITHUB_REPO_URL}>
                 GitHub
               </Article.Body.Link>
               .
@@ -277,14 +289,14 @@ export default function AboutPage() {
             </Article.Body.Section.Paragraph>
             <Article.Body.Section.List>
               <Article.Body.Section.ListItem>
-                <Article.Body.Link href="https://debit.inclusivedevelopment.net/">
+                <Article.Body.Link href={DEBIT_URL}>
                   DeBIT
                 </Article.Body.Link>{" "}
                 tracks investment projects disclosed by development finance
                 institutions.
               </Article.Body.Section.ListItem>
               <Article.Body.Section.ListItem>
-                <Article.Body.Link href="https://sharetracker.inclusivedevelopment.net/">
+                <Article.Body.Link href={SHAREHOLDER_TRACKER_URL}>
                   Shareholder Tracker
                 </Article.Body.Link>{" "}
                 shows who holds shares in a given company.
@@ -300,7 +312,7 @@ export default function AboutPage() {
               Inclusive Development International supports communities around
               the world to defend their rights and resources in the face of
               harmful corporate activities.{" "}
-              <Article.Body.Link href="https://www.inclusivedevelopment.net/">
+              <Article.Body.Link href={IDI_URL}>
                 Learn more about IDI
               </Article.Body.Link>
               .

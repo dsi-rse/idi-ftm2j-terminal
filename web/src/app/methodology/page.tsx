@@ -2,6 +2,11 @@ import { Metadata } from "next";
 
 import { Article, ContentsSidebar, type ContentsEntry } from "@/blocks";
 import { StandardPageLayout } from "@/layouts";
+import {
+  COMMERCIAL_DEBT_TRACKER_URL,
+  PERMID_URL,
+  SHAREHOLDER_TRACKER_URL,
+} from "@/lib/external-links";
 import { BUILD_DATE } from "@/lib/format-build-date";
 
 /**
@@ -38,14 +43,6 @@ const EXHIBIT_21_RULE_URL =
   "https://www.ecfr.gov/current/title-17/section-229.601#p-229.601(b)(21)";
 
 /**
- * The Commercial Debt Tracker has only a development deployment so far; the
- * footer and the About page link the same address. Swap in the production URL
- * once it exists.
- */
-const COMMERCIAL_DEBT_TRACKER_URL =
-  "https://commercial-debt-tracker-dashboard-dev.uchicago-dsi-account.workers.dev/";
-
-/**
  * The page's table of contents, shown in the side rail. Each id matches a
  * section or subsection below, so a renamed heading needs its entry here
  * renamed too. Other pages link to these ids (`/methodology#subsidiaries` from
@@ -64,7 +61,7 @@ const CONTENTS: ContentsEntry[] = [
       { id: "debt", label: "Commercial Debt" },
     ],
   },
-  { id: "updates", label: "Data freshness" },
+  { id: "cadence", label: "Cadence" },
   { id: "limitations", label: "Limitations" },
 ];
 
@@ -152,7 +149,9 @@ export default function MethodologyPage() {
             </Article.Body.Section.Title>
             <Article.Body.Section.Paragraph>
               Different sources can identify the same company in different ways.
-              LSEG&rsquo;s PermID is used as the join key. LSEG assigns a PermID
+              LSEG&rsquo;s{" "}
+              <Article.Body.Link href={PERMID_URL}>PermID</Article.Body.Link> is
+              the common identifier used across FTM2J. LSEG assigns a PermID
               to each company it tracks, and each company page corresponds to
               one PermID. Each CIK and CUSIP in our sources is sent to LSEG to
               match to a PermID, and records matched to the same PermID appear
@@ -304,7 +303,7 @@ export default function MethodologyPage() {
                   Institutional holdings reported on SEC Form&nbsp;13-F, and
                   holdings disclosed by European public pension funds. This is
                   the data behind the{" "}
-                  <Article.Body.Link href="https://sharetracker.inclusivedevelopment.net/">
+                  <Article.Body.Link href={SHAREHOLDER_TRACKER_URL}>
                     Shareholder Tracker
                   </Article.Body.Link>
                   .
@@ -374,31 +373,59 @@ export default function MethodologyPage() {
             </Article.Body.Section.CardGrid>
           </Article.Body.Section>
 
-          {/** HOW CURRENT THE DATA IS */}
-          {/* NOTE: The Downloads page says "refreshed weekly", which
-              contradicts this (#82). Settle the cadence before publishing. */}
-          <Article.Body.Section id="updates">
-            <Article.Body.Section.Title>
-              Data freshness
-            </Article.Body.Section.Title>
-            <Article.Body.Section.Paragraph>
-              {BUILD_DATE
-                ? `FTM2J was last rebuilt from the latest processed data on ${BUILD_DATE}.`
-                : "FTM2J is rebuilt from the latest processed data each time it is deployed."}
-            </Article.Body.Section.Paragraph>
-            <Article.Body.Section.Paragraph>
-              Different sources are reported on different schedules. Annual
-              reports, including subsidiary lists, are filed once a year. 13-F
-              holdings are filed quarterly, up to 45 days after the quarter
-              ends. Companies that file a 10-K must file an 8-K announcing new
-              debt within{" "}
-              <Article.Body.Link href={FORM_8K_URL}>
-                four business days
-              </Article.Body.Link>{" "}
-              of the event, and companies that file a 20-F file a 6-K{" "}
-              <Article.Body.Link href={FORM_6K_URL}>promptly</Article.Body.Link>{" "}
-              after announcing the news at home.
-            </Article.Body.Section.Paragraph>
+          {/** CADENCE */}
+          <Article.Body.Section id="cadence">
+            <Article.Body.Section.Title>Cadence</Article.Body.Section.Title>
+            <Article.Body.Section.Topic title="How often sources report new data">
+              <Article.Body.Section.Paragraph>
+                Each source is reported on its own schedule:
+              </Article.Body.Section.Paragraph>
+              <Article.Body.Section.List>
+                <Article.Body.Section.ListItem>
+                  Annual reports (Form 10-K or 20-F), including subsidiary
+                  lists, are filed once a year, a few months after the
+                  company&rsquo;s fiscal year ends.
+                </Article.Body.Section.ListItem>
+                <Article.Body.Section.ListItem>
+                  Form 13-F holdings are filed quarterly, up to 45 days after
+                  the quarter ends.
+                </Article.Body.Section.ListItem>
+                <Article.Body.Section.ListItem>
+                  Pension fund holdings are published by each fund on its own
+                  schedule, often once a year.
+                </Article.Body.Section.ListItem>
+                <Article.Body.Section.ListItem>
+                  Companies that file a 10-K must file an 8-K announcing new
+                  debt within{" "}
+                  <Article.Body.Link href={FORM_8K_URL}>
+                    four business days
+                  </Article.Body.Link>{" "}
+                  of the event.
+                </Article.Body.Section.ListItem>
+                <Article.Body.Section.ListItem>
+                  Companies that file a 20-F must file a 6-K announcing new
+                  debt{" "}
+                  <Article.Body.Link href={FORM_6K_URL}>
+                    promptly
+                  </Article.Body.Link>{" "}
+                  after making it public at home.
+                </Article.Body.Section.ListItem>
+              </Article.Body.Section.List>
+            </Article.Body.Section.Topic>
+            <Article.Body.Section.Topic title="When FTM2J collects it">
+              {BUILD_DATE ? (
+                <Article.Body.Section.Paragraph>
+                  FTM2J was last rebuilt from the latest processed data on{" "}
+                  {BUILD_DATE}.
+                </Article.Body.Section.Paragraph>
+              ) : null}
+              <Article.Body.Section.Paragraph>
+                Each source is collected and processed on a scheduled pipeline,
+                and the site is rebuilt from the latest processed data on a
+                fixed schedule. Every record cites the filing it came from, so
+                you can check how recent it is.
+              </Article.Body.Section.Paragraph>
+            </Article.Body.Section.Topic>
           </Article.Body.Section>
 
           {/** LIMITATIONS */}
