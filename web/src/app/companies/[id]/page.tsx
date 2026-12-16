@@ -207,6 +207,7 @@ const CompanyPage = async ({ params }: CompanyPageParams) => {
   const record = pageCompany(company);
   const holdings = company.currentShareholders;
   const summary = shareholderSummary(holdings);
+  const preview = shareholderPreview(holdings);
 
   return (
     <TerminalShell
@@ -234,7 +235,9 @@ const CompanyPage = async ({ params }: CompanyPageParams) => {
             companyName={company.name}
             actions={
               <CompanyDownloadButton
-                company={company}
+                company={record}
+                summary={summary}
+                preview={preview}
                 expectedRows={expectedRows(company)}
               />
             }
@@ -248,7 +251,7 @@ const CompanyPage = async ({ params }: CompanyPageParams) => {
             <CompanyShareholdersSection
               permId={company.permId}
               summary={summary}
-              preview={shareholderPreview(holdings)}
+              preview={preview}
             />
             <CompanyDebtSection company={record} />
             <CompanyIdentifiersSection company={record} />
