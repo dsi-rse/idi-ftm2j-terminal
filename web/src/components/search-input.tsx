@@ -10,6 +10,8 @@ type SearchInputProps = {
   onValueChange: (value: string) => void;
   placeholder: string;
   className?: string;
+  /** Greys the field out and ignores input, e.g. while the data loads. */
+  disabled?: boolean;
 };
 
 /**
@@ -22,6 +24,7 @@ export function SearchInput({
   onValueChange,
   placeholder,
   className,
+  disabled = false,
 }: SearchInputProps) {
   return (
     <Autocomplete.Root
@@ -41,7 +44,8 @@ export function SearchInput({
             The site search and the pager's page field carry the same. */}
         <Autocomplete.Input
           placeholder={placeholder}
-          className="bg-muted-foreground type-value max-md:text-base w-full pl-8 pr-8 py-2 placeholder:text-muted border border-muted/25 rounded-control outline-none focus:ring-0.5 focus:ring-primary focus:border-primary"
+          disabled={disabled}
+          className="disabled:cursor-not-allowed disabled:opacity-60 bg-muted-foreground type-value max-md:text-base w-full pl-8 pr-8 py-2 placeholder:text-muted border border-muted/25 rounded-control outline-none focus:ring-0.5 focus:ring-primary focus:border-primary"
         />
         {value !== "" && (
           <button

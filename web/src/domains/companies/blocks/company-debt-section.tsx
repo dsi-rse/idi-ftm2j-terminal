@@ -9,13 +9,13 @@ import { RowIndex, Table } from "@/components/table";
 import { formatAmountShort } from "@/lib/format-currency";
 import { cn } from "@/lib/utils";
 import type {
-  Company,
+  PageCompany,
   CurrentCommercialDebt,
   DebtParty,
 } from "@/types/domain";
 
 type CompanyDebtSectionProps = {
-  company: Company;
+  company: PageCompany;
 };
 
 type SortKey = "filedOn" | "amount";

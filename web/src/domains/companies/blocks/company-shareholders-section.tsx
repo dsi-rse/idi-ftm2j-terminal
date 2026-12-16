@@ -8,8 +8,13 @@ import { SearchInput } from "@/components/search-input";
 import { RowIndex, Table } from "@/components/table";
 import { formatAmountShort } from "@/lib/format-currency";
 import { cn } from "@/lib/utils";
-import type { Company, CurrentShareholder } from "@/types/domain";
+import type { CurrentShareholder } from "@/types/domain";
 
+import {
+  type CompanyHoldings,
+  useCompanyHoldings,
+} from "../hooks/use-company-holdings";
+import type { ShareholderSummary } from "../shareholder-preview";
 import {
   DEFAULT_SORT,
   filterShareholders,
@@ -20,7 +25,14 @@ import {
 } from "../shareholder-sort";
 
 type CompanyShareholdersSectionProps = {
-  company: Company;
+  permId: string;
+  /** Counts and dates for the full list, which the page doesn't carry. */
+  summary: ShareholderSummary;
+  /**
+   * The holdings the page carries: all of them for a small company, otherwise
+   * the top few by value (see `shareholderPreview`).
+   */
+  preview: CurrentShareholder[];
 };
 
 const INLINE_PAGE_SIZE = 5;
@@ -115,15 +127,22 @@ function ShareholderRow({
 }
 
 function ShareholdersTable({
-  holdings,
+  loaded,
+  total,
   pageSize,
   pinToolbar = false,
 }: {
-  holdings: CurrentShareholder[];
+  loaded: CompanyHoldings;
+  /** Every holding, loaded or not: what the loading note counts. */
+  total: number;
   pageSize: number;
   /** Pin the search bar to the top of the enclosing modal body while it scrolls. */
   pinToolbar?: boolean;
 }) {
+  const { status, holdings, retry } = loaded;
+  // Search, sort and paging wait for the full list: run on the preview, a
+  // search would report no match for a holder that is there.
+  const ready = status === "ready";
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState<SortState>(DEFAULT_SORT);
@@ -137,7 +156,7 @@ function ShareholdersTable({
     [filtered, sort],
   );
   const totalPages = Math.max(1, Math.ceil(sorted.length / pageSize));
-  const currentPage = Math.min(page, totalPages);
+  const currentPage = ready ? Math.min(page, totalPages) : 1;
   const start = (currentPage - 1) * pageSize;
   const visible = sorted.slice(start, start + pageSize);
 
@@ -149,6 +168,14 @@ function ShareholdersTable({
         ? { key, direction: prev.direction === "desc" ? "asc" : "desc" }
         : { key, direction: NUMERIC_KEYS.has(key) ? "desc" : "asc" },
     );
+  const sortProps = (key: SortKey) =>
+    ready
+      ? {
+          sortable: true,
+          sortDirection: sort.key === key ? sort.direction : null,
+          onSort: () => toggleSort(key),
+        }
+      : {};
 
   return (
     <div>
@@ -165,7 +192,12 @@ function ShareholdersTable({
             setQuery(next);
             setPage(1);
           }}
-          placeholder="Search holders by name, type, or country…"
+          placeholder={
+            ready
+              ? "Search holders by name, type, or country…"
+              : "Search is available once every holding has loaded…"
+          }
+          disabled={!ready}
         />
       </Table.Toolbar>
       {/* Widths are set here so sorting cannot reflow the columns (see
@@ -178,35 +210,14 @@ function ShareholdersTable({
         <Table.Head>
           <tr>
             <Table.HeaderCell className={cn("w-16")}>#</Table.HeaderCell>
-            <Table.HeaderCell
-              sortable
-              sortDirection={sort.key === "holder" ? sort.direction : null}
-              onSort={() => toggleSort("holder")}
-            >
-              Holder
-            </Table.HeaderCell>
-            <Table.HeaderCell
-              className={cn("w-32")}
-              sortable
-              sortDirection={sort.key === "country" ? sort.direction : null}
-              onSort={() => toggleSort("country")}
-            >
+            <Table.HeaderCell {...sortProps("holder")}>Holder</Table.HeaderCell>
+            <Table.HeaderCell className={cn("w-32")} {...sortProps("country")}>
               Country
             </Table.HeaderCell>
-            <Table.HeaderCell
-              className={cn("w-24")}
-              sortable
-              sortDirection={sort.key === "security" ? sort.direction : null}
-              onSort={() => toggleSort("security")}
-            >
+            <Table.HeaderCell className={cn("w-24")} {...sortProps("security")}>
               Security
             </Table.HeaderCell>
-            <Table.HeaderCell
-              className={cn("w-36")}
-              sortable
-              sortDirection={sort.key === "reported" ? sort.direction : null}
-              onSort={() => toggleSort("reported")}
-            >
+            <Table.HeaderCell className={cn("w-36")} {...sortProps("reported")}>
               Reported
             </Table.HeaderCell>
             <Table.HeaderCell
@@ -215,25 +226,23 @@ function ShareholdersTable({
               // longer one would wrap mid-number.
               className={cn("w-32")}
               align="right"
-              sortable
-              sortDirection={sort.key === "shares" ? sort.direction : null}
-              onSort={() => toggleSort("shares")}
+              {...sortProps("shares")}
             >
               Shares
             </Table.HeaderCell>
             <Table.HeaderCell
               className={cn("w-28")}
               align="right"
-              sortable
-              sortDirection={sort.key === "value" ? sort.direction : null}
-              onSort={() => toggleSort("value")}
+              {...sortProps("value")}
             >
               Value
             </Table.HeaderCell>
           </tr>
         </Table.Head>
         <Table.Body>
-          {visible.length === 0 ? (
+          {status === "error" ? (
+            <HoldingsError colSpan={7} onRetry={retry} />
+          ) : visible.length === 0 ? (
             <Table.Empty colSpan={7}>No holdings match your search.</Table.Empty>
           ) : (
             visible.map((holding, i) => (
@@ -246,7 +255,13 @@ function ShareholdersTable({
           )}
         </Table.Body>
       </Table>
-      {totalPages > 1 ? (
+      {status === "loading" ? (
+        <Table.Footer>
+          <p className={cn("type-caption m-0")} role="status">
+            Loading {total.toLocaleString("en-US")} holdings…
+          </p>
+        </Table.Footer>
+      ) : ready && totalPages > 1 ? (
         <Table.Footer>
           <Pagination
             variant="subtle"
@@ -260,46 +275,65 @@ function ShareholdersTable({
   );
 }
 
+/**
+ * The table body when the full list could not be loaded. It replaces the
+ * preview rows rather than sitting under them, so a reader doesn't take the
+ * top few for the whole list.
+ */
+function HoldingsError({
+  colSpan,
+  onRetry,
+}: {
+  colSpan: number;
+  onRetry: () => void;
+}) {
+  return (
+    <Table.Empty colSpan={colSpan}>
+      <span role="alert">The full list of holdings could not be loaded. </span>
+      <button
+        type="button"
+        onClick={onRetry}
+        className={cn(
+          "type-caption cursor-pointer underline",
+          "hover:text-foreground rounded-control",
+          "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+        )}
+      >
+        Retry
+      </button>
+    </Table.Empty>
+  );
+}
+
 const INFO_COPY =
   "Holdings in this company, one row per disclosed holding. Institutional holdings come from SEC Form 13-F. Only investment managers with at least $100 million in U.S.-listed securities must file a 13-F, so smaller holders don't appear. A holding appears only when its security's CUSIP can be matched to this company.";
 
 /**
  * The count line under the section title: how many holdings (table rows), and
  * the report date they were disclosed as of. This counts holdings, not
- * distinct holders or filings. A 13-F often reports one stock on several
- * lines -- split across the funds or sub-managers that hold it, or across
- * share classes -- and each line is its own row, so this can exceed the filing
- * count on the source line. The date is the latest across holdings; today's
- * data reports a single quarter-end, but a mix would show the most recent.
+ * distinct holders or filings (see `shareholderSummary`), so it can exceed the
+ * filing count on the source line. The date is the latest across holdings;
+ * today's data reports a single quarter-end, but a mix would show the most
+ * recent.
  */
-function subtitle(holdings: CurrentShareholder[]): string {
-  const latest = holdings.reduce(
-    (newest, holding) => (holding.asOf > newest ? holding.asOf : newest),
-    "",
-  );
-  const count = `${holdings.length.toLocaleString("en-US")} holding${holdings.length === 1 ? "" : "s"}`;
-  return latest ? `${count} · reported ${latest}` : count;
+function subtitle(summary: ShareholderSummary): string {
+  const count = `${summary.count.toLocaleString("en-US")} holding${summary.count === 1 ? "" : "s"}`;
+  return summary.latestAsOf
+    ? `${count} · reported ${summary.latestAsOf}`
+    : count;
 }
 
 /**
  * The "retrieved" clause of the source footer, honest across all holdings
- * rather than reading one arbitrary row.
- *
- * `lastAccessed` is a real per-holding retrieval date, not a uniform build
- * stamp (unlike the debt section, where every row shares the pipeline run
- * date). Today every attached holding carries the same processor stamp, so
- * this collapses to one date — but a company mixing sources with different
- * access dates renders the full range instead of misrepresenting the rest with
- * the first value. Mirrors the subsidiaries section's earliest–latest treatment.
+ * rather than reading one arbitrary row. `lastAccessed` is a real per-holding
+ * retrieval date, not a uniform build stamp (unlike the debt section, where
+ * every row shares the pipeline run date); today every holding carries the
+ * same processor stamp, so this collapses to one date, but a mix renders the
+ * full range. Mirrors the subsidiaries section's earliest–latest treatment.
  */
-function retrievedLabel(holdings: CurrentShareholder[]): string {
-  const dates = holdings
-    .map((holding) => holding.sources[0]?.lastAccessed)
-    .filter((date): date is string => Boolean(date))
-    .sort();
-  if (dates.length === 0) return "";
-  const earliest = dates[0];
-  const latest = dates[dates.length - 1];
+function retrievedLabel(summary: ShareholderSummary): string {
+  const { retrievedEarliest: earliest, retrievedLatest: latest } = summary;
+  if (!earliest || !latest) return "";
   return earliest === latest
     ? `, retrieved ${earliest}`
     : `, retrieved ${earliest}–${latest}`;
@@ -310,9 +344,13 @@ function retrievedLabel(holdings: CurrentShareholder[]): string {
  * institutional and pension-fund holders disclosed against this company. Inline
  * view paginates 5-per-page; the fullscreen view paginates 15-per-page.
  *
+ * The page carries a summary and a preview rather than every holding; a large
+ * company's full list loads in the browser (`useCompanyHoldings`), and search,
+ * sort and paging wait for it.
+ *
  * Value leads rather than stake percent, which is the reverse of the original
  * design. The shares-outstanding denominator now arrives with company-facts (on
- * the primary registrant, via the passed `company`), but it is the 10-K
+ * the primary registrant), but it is the 10-K
  * cover-date common-share count, which does not line up with each holding's own
  * report date and share class. So the percent-of-outstanding column and the
  * quarter-over-quarter delta beside it stay deferred pending review — see the
@@ -320,11 +358,14 @@ function retrievedLabel(holdings: CurrentShareholder[]): string {
  * mismatched ratio. Value continues to lead.
  */
 export function CompanyShareholdersSection({
-  company,
+  permId,
+  summary,
+  preview,
 }: CompanyShareholdersSectionProps) {
-  const holdings = company.currentShareholders;
+  // One load shared by the inline table and the expanded view.
+  const loaded = useCompanyHoldings(permId, summary.count, preview);
 
-  if (holdings.length === 0) {
+  if (summary.count === 0) {
     return (
       <SectionCard
         id="holders"
@@ -345,27 +386,34 @@ export function CompanyShareholdersSection({
 
   // Distinct filings, not holdings: one filing can contribute several rows
   // (see `subtitle`), so the two counts are labelled differently.
-  const filings = new Set(
-    holdings.map((holding) => holding.sources[0]?.url).filter(Boolean),
-  ).size;
+  const { filings } = summary;
 
   return (
     <SectionCard
       id="holders"
       title="Shareholders"
-      subtitle={subtitle(holdings)}
+      subtitle={subtitle(summary)}
       info={INFO_COPY}
       source={
         <>
           {filings.toLocaleString("en-US")} filing{filings === 1 ? "" : "s"}
-          {retrievedLabel(holdings)}.
+          {retrievedLabel(summary)}.
         </>
       }
       expanded={
-        <ShareholdersTable holdings={holdings} pageSize={EXPANDED_PAGE_SIZE} pinToolbar />
+        <ShareholdersTable
+          loaded={loaded}
+          total={summary.count}
+          pageSize={EXPANDED_PAGE_SIZE}
+          pinToolbar
+        />
       }
     >
-      <ShareholdersTable holdings={holdings} pageSize={INLINE_PAGE_SIZE} />
+      <ShareholdersTable
+        loaded={loaded}
+        total={summary.count}
+        pageSize={INLINE_PAGE_SIZE}
+      />
     </SectionCard>
   );
 }
