@@ -22,7 +22,6 @@ type SortKey = "filedOn" | "amount";
 type SortState = { key: SortKey; direction: "asc" | "desc" };
 
 const INLINE_PAGE_SIZE = 5;
-const EXPANDED_PAGE_SIZE = 15;
 
 /**
  * Most recently disclosed first. Not by amount: a third of instruments report no
@@ -214,12 +213,25 @@ function PartyCell({
 function DebtTable({
   debt,
   pageSize,
-  pinToolbar = false,
+  fill = false,
 }: {
   debt: CurrentCommercialDebt[];
-  pageSize: number;
-  /** Pin the search bar to the top of the enclosing modal body while it scrolls. */
-  pinToolbar?: boolean;
+  /**
+   * Rows per page, or none to show every row unpaginated. The expanded view
+   * passes none: it is where a reader drills into the whole section, and a
+   * company's debt runs to a few dozen instruments at most.
+   */
+  pageSize?: number;
+  /**
+   * Fill the expanded view: the search bar stays on top and the table scrolls
+   * in a box of its own beneath it, with the header row pinned. The line under
+   * the table stays pinned at the bottom, so the closed-instruments toggle is
+   * in reach without scrolling past every row. The box is the
+   * table's scroller in both directions, because a sticky header pins to the
+   * nearest scrolling box and `Table`'s own sideways wrapper would otherwise
+   * be it (see the expanded Shareholders table).
+   */
+  fill?: boolean;
 }) {
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
@@ -257,10 +269,11 @@ function DebtTable({
     [matched, showClosed],
   );
   const sorted = useMemo(() => sortDebt(filtered, sort), [filtered, sort]);
-  const totalPages = Math.max(1, Math.ceil(sorted.length / pageSize));
+  const perPage = pageSize ?? Math.max(1, sorted.length);
+  const totalPages = Math.max(1, Math.ceil(sorted.length / perPage));
   const currentPage = Math.min(page, totalPages);
-  const start = (currentPage - 1) * pageSize;
-  const visible = sorted.slice(start, start + pageSize);
+  const start = (currentPage - 1) * perPage;
+  const visible = sorted.slice(start, start + perPage);
 
   const toggleParties = (instrument: CurrentCommercialDebt) =>
     setOpenParties((prev) => {
@@ -282,14 +295,8 @@ function DebtTable({
     );
 
   return (
-    <div>
-      <Table.Toolbar
-        // See the subsidiaries section's pinned filter for why the margin and padding
-        // straddle the modal body's top padding.
-        className={cn(
-          pinToolbar && "sticky -top-6 z-10 -mt-6 pt-6 bg-background",
-        )}
-      >
+    <div className={cn(fill && "flex h-full flex-col")}>
+      <Table.Toolbar>
         <SearchInput
           value={query}
           onValueChange={(next) => {
@@ -306,131 +313,136 @@ function DebtTable({
           ones, share the rest. The fixed columns add up to 560px, so the
           minimum (896px) leaves those two 168px each; below it the table
           scrolls sideways rather than squeezing them. */}
-      <Table className={cn("min-w-4xl")}>
-        <Table.Head>
-          <tr>
-            <Table.HeaderCell className={cn("w-16")}>#</Table.HeaderCell>
-            <Table.HeaderCell>Instrument</Table.HeaderCell>
-            <Table.HeaderCell className={cn("w-28")}>Status</Table.HeaderCell>
-            <Table.HeaderCell className={cn("w-32")}>Ends</Table.HeaderCell>
-            <Table.HeaderCell>Parties</Table.HeaderCell>
-            <Table.HeaderCell
-              className={cn("w-32")}
-              sortable
-              sortDirection={sort.key === "filedOn" ? sort.direction : undefined}
-              onSort={() => toggle("filedOn")}
-            >
-              Filed on
-            </Table.HeaderCell>
-            <Table.HeaderCell
-              className={cn("w-32")}
-              align="right"
-              sortable
-              sortDirection={sort.key === "amount" ? sort.direction : undefined}
-              onSort={() => toggle("amount")}
-            >
-              Amount
-            </Table.HeaderCell>
-          </tr>
-        </Table.Head>
-        <Table.Body>
-          {visible.length === 0 ? (
-            <Table.Empty colSpan={7}>
-              {/* With no search, an empty table means every instrument is
-                  closed and hidden; the line below offers them. */}
-              {query.trim()
-                ? "No debt instruments match your search."
-                : "No active debt instruments."}
-            </Table.Empty>
-          ) : (
-            visible.map((instrument, i) => {
-              const [source] = instrument.sources;
-              return (
-                <Table.Row key={`${instrument.asOf}-${start + i}`}>
-                  <Table.Cell>
-                    <RowIndex index={start + i + 1} />
-                  </Table.Cell>
-                  <Table.Cell
-                    primary={
-                      // The instrument's CDT dashboard page, where every
-                      // filing and extracted field behind the row can be read.
-                      // Underlined like the filing link, so it reads as a link.
-                      <a
-                        href={instrument.cdtUrl}
-                        title="View this instrument on the Commercial Debt Tracker"
-                        target="_blank"
-                        rel="noreferrer"
-                        className={cn("underline hover:text-foreground")}
-                      >
-                        {displayName(instrument)}
-                      </a>
-                    }
-                  />
-                  <Table.Cell
-                    primary={
-                      <span
-                        className={cn(
-                          (instrument.status === "Unknown" ||
-                            instrument.closed) &&
-                            "text-muted",
-                        )}
-                      >
-                        {instrument.status}
-                      </span>
-                    }
-                  />
-                  <EndDateCell instrument={instrument} />
-                  <PartyCell
-                    instrument={instrument}
-                    expanded={openParties.has(instrument)}
-                    onToggle={() => toggleParties(instrument)}
-                  />
-                  <Table.Cell
-                    primary={
-                      // Per-row click-through to the 8-K. A company can draw on
-                      // dozens of filings, so the row is where a citation
-                      // belongs — a footer listing 38 links cites nothing
-                      // usefully.
-                      <span className={cn("type-figure")}>
-                        {source ? (
-                          <a
-                            href={source.url}
-                            title={`${source.name} — ${source.url}`}
-                            target="_blank"
-                            rel="noreferrer"
-                            className={cn("underline hover:text-foreground")}
-                          >
-                            {instrument.asOf}
-                          </a>
-                        ) : (
-                          instrument.asOf
-                        )}
-                      </span>
-                    }
-                    secondary={source?.name}
-                  />
-                  <Table.Cell
-                    align="right"
-                    primary={
-                      instrument.amount === null ? (
-                        "Not reported"
-                      ) : (
-                        <span className="type-figure">
-                          {formatAmountShort(
-                            instrument.amount,
-                            instrument.currency,
+      <div className={cn(fill && "min-h-0 flex-1 overflow-auto")}>
+        <Table
+          className={cn("min-w-4xl")}
+          containerClassName={cn(fill && "overflow-x-visible")}
+        >
+          <Table.Head sticky={fill}>
+            <tr>
+              <Table.HeaderCell className={cn("w-16")}>#</Table.HeaderCell>
+              <Table.HeaderCell>Instrument</Table.HeaderCell>
+              <Table.HeaderCell className={cn("w-28")}>Status</Table.HeaderCell>
+              <Table.HeaderCell className={cn("w-32")}>Ends</Table.HeaderCell>
+              <Table.HeaderCell>Parties</Table.HeaderCell>
+              <Table.HeaderCell
+                className={cn("w-32")}
+                sortable
+                sortDirection={sort.key === "filedOn" ? sort.direction : undefined}
+                onSort={() => toggle("filedOn")}
+              >
+                Filed on
+              </Table.HeaderCell>
+              <Table.HeaderCell
+                className={cn("w-32")}
+                align="right"
+                sortable
+                sortDirection={sort.key === "amount" ? sort.direction : undefined}
+                onSort={() => toggle("amount")}
+              >
+                Amount
+              </Table.HeaderCell>
+            </tr>
+          </Table.Head>
+          <Table.Body>
+            {visible.length === 0 ? (
+              <Table.Empty colSpan={7}>
+                {/* With no search, an empty table means every instrument is
+                    closed and hidden; the line below offers them. */}
+                {query.trim()
+                  ? "No debt instruments match your search."
+                  : "No active debt instruments."}
+              </Table.Empty>
+            ) : (
+              visible.map((instrument, i) => {
+                const [source] = instrument.sources;
+                return (
+                  <Table.Row key={`${instrument.asOf}-${start + i}`}>
+                    <Table.Cell>
+                      <RowIndex index={start + i + 1} />
+                    </Table.Cell>
+                    <Table.Cell
+                      primary={
+                        // The instrument's CDT dashboard page, where every
+                        // filing and extracted field behind the row can be read.
+                        // Underlined like the filing link, so it reads as a link.
+                        <a
+                          href={instrument.cdtUrl}
+                          title="View this instrument on the Commercial Debt Tracker"
+                          target="_blank"
+                          rel="noreferrer"
+                          className={cn("underline hover:text-foreground")}
+                        >
+                          {displayName(instrument)}
+                        </a>
+                      }
+                    />
+                    <Table.Cell
+                      primary={
+                        <span
+                          className={cn(
+                            (instrument.status === "Unknown" ||
+                              instrument.closed) &&
+                              "text-muted",
+                          )}
+                        >
+                          {instrument.status}
+                        </span>
+                      }
+                    />
+                    <EndDateCell instrument={instrument} />
+                    <PartyCell
+                      instrument={instrument}
+                      expanded={openParties.has(instrument)}
+                      onToggle={() => toggleParties(instrument)}
+                    />
+                    <Table.Cell
+                      primary={
+                        // Per-row click-through to the 8-K. A company can draw on
+                        // dozens of filings, so the row is where a citation
+                        // belongs — a footer listing 38 links cites nothing
+                        // usefully.
+                        <span className={cn("type-figure")}>
+                          {source ? (
+                            <a
+                              href={source.url}
+                              title={`${source.name} — ${source.url}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className={cn("underline hover:text-foreground")}
+                            >
+                              {instrument.asOf}
+                            </a>
+                          ) : (
+                            instrument.asOf
                           )}
                         </span>
-                      )
-                    }
-                    secondary={instrument.currency ?? undefined}
-                  />
-                </Table.Row>
-              );
-            })
-          )}
-        </Table.Body>
-      </Table>
+                      }
+                      secondary={source?.name}
+                    />
+                    <Table.Cell
+                      align="right"
+                      primary={
+                        instrument.amount === null ? (
+                          "Not reported"
+                        ) : (
+                          <span className="type-figure">
+                            {formatAmountShort(
+                              instrument.amount,
+                              instrument.currency,
+                            )}
+                          </span>
+                        )
+                      }
+                      secondary={instrument.currency ?? undefined}
+                    />
+                  </Table.Row>
+                );
+              })
+            )}
+          </Table.Body>
+        </Table>
+      </div>
       {closedCount > 0 || totalPages > 1 ? (
         <Table.Footer
           className={cn(
@@ -505,7 +517,7 @@ function subtitle(debt: CurrentCommercialDebt[]): string {
 /**
  * The "Commercial Debt" section: searchable, paginated table of the debt
  * instruments a company disclosed in its 8-K filings. Inline view paginates
- * 5-per-page; the fullscreen view paginates 15-per-page.
+ * 5-per-page; the fullscreen view shows every instrument.
  *
  * Closed instruments are in `debt` but hidden until the reader turns on Show
  * closed; a company whose instruments are all closed still gets the table, so
@@ -553,7 +565,7 @@ export function CompanyDebtSection({ company }: CompanyDebtSectionProps) {
           {retrieved ? `, retrieved ${retrieved}` : null}.
         </>
       }
-      expanded={<DebtTable debt={debt} pageSize={EXPANDED_PAGE_SIZE} pinToolbar />}
+      expanded={<DebtTable debt={debt} fill />}
     >
       <DebtTable debt={debt} pageSize={INLINE_PAGE_SIZE} />
     </SectionCard>
