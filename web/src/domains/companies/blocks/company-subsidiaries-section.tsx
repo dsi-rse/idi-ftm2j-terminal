@@ -10,13 +10,13 @@ import { SearchInput } from "@/components/search-input";
 import { foldDiacritics } from "@/lib/fold-diacritics";
 import { cn } from "@/lib/utils";
 import type {
-  Company,
+  PageCompany,
   CurrentCorporateRelationship,
   Source,
 } from "@/types/domain";
 
 type CompanySubsidiariesSectionProps = {
-  company: Company;
+  company: PageCompany;
 };
 
 const SUBSIDIARIES_PER_PAGE = 10;
@@ -168,7 +168,7 @@ function SubsidiarySources({
   company,
   relationships,
 }: {
-  company: Company;
+  company: PageCompany;
   relationships: CurrentCorporateRelationship[];
 }) {
   const documents = distinctDocuments(relationships);

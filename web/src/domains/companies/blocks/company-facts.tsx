@@ -9,7 +9,7 @@ import { formatAmountShort } from "@/lib/format-currency";
 import { cn } from "@/lib/utils";
 import type {
   CitedFigure,
-  Company,
+  PageCompany,
   CurrentListing,
   RegistrantFacts,
   Source,
@@ -172,7 +172,7 @@ function formatStat(figure: CitedFigure | null): {
 }
 
 /** The company facts shown here come from the primary registrant. */
-function primaryFacts(company: Company): RegistrantFacts | null {
+function primaryFacts(company: PageCompany): RegistrantFacts | null {
   return company.registrants.find((r) => r.isPrimary)?.facts ?? null;
 }
 
@@ -190,7 +190,7 @@ function FactSources({
   company,
   facts,
 }: {
-  company: Company;
+  company: PageCompany;
   facts: RegistrantFacts | null;
 }) {
   const [companyInfoSource] = company.sources;
@@ -253,7 +253,7 @@ function FactSources({
  * market-cap or employee-count field: the figure the cover page reports is
  * public float, and no headcount is extracted.
  */
-export function CompanyFacts({ company }: { company: Company }) {
+export function CompanyFacts({ company }: { company: PageCompany }) {
   const industry = company.currentIndustry?.name;
   const ticker = company.currentListing?.ticker;
   const exchange = googleExchangeCode(company.currentListing);

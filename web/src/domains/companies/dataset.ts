@@ -5,6 +5,7 @@ import { cache } from "react";
 import type { Company } from "@/types/domain";
 
 import { PAGE_SIZE } from "./browse-page";
+import { detailShard } from "./shard";
 
 /**
  * Build-time access to the company dataset the static site is generated from.
@@ -54,14 +55,6 @@ function hasPageContent(entry: CompanyIndexEntry): boolean {
     entry.subsidiaryCount > 0 ||
     entry.shareholderCount > 0
   );
-}
-
-/**
- * The detail-file subdirectory for a PermID. Mirrors `index_shard` in
- * `jobs/output.py`; if one changes, the other must.
- */
-function detailShard(permId: string): string {
-  return permId.length >= 2 ? permId.slice(0, 2) : "_";
 }
 
 /**

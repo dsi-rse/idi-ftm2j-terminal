@@ -1,7 +1,7 @@
-import type { Company } from "@/types/domain";
+import type { PageCompany } from "@/types/domain";
 
 type CompanyHeaderProps = {
-  company: Company;
+  company: PageCompany;
 };
 
 /**

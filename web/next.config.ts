@@ -37,7 +37,15 @@ const nextConfig: NextConfig = {
   // `build` script writes it to `public/build.json` instead, and
   // `useBuildDate` reads it in the browser.
   outputFileTracingExcludes: {
-    "*": ["/pagefind/pagefind.js", "/pagefind/pagefind-highlight.js"],
+    "*": [
+      "/pagefind/pagefind.js",
+      "/pagefind/pagefind-highlight.js",
+      // The downloads page reads files from a computed path, so the tracer
+      // takes in all of public/ for it. The holdings files (scripts/
+      // write-holdings.ts) are hundreds of MB that only the browser fetches;
+      // traced, they'd be copied into the server bundle too.
+      "public/holdings/**",
+    ],
   },
 };
 

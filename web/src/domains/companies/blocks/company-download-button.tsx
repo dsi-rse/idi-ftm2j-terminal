@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import { DownloadIcon } from "lucide-react";
 
@@ -15,18 +15,25 @@ import { EXPORT_TABLES } from "@/domains/companies/export/tables";
 import { useBuildTimestamp } from "@/hooks/use-build-date";
 import { SITE_URL } from "@/lib/site-url";
 import { cn } from "@/lib/utils";
-import type { Company } from "@/types/domain";
+import type { Company, CurrentShareholder, PageCompany } from "@/types/domain";
+
+import { useCompanyHoldings } from "../hooks/use-company-holdings";
+import type { ShareholderSummary } from "../shareholder-preview";
 
 /** Each table's row count, computed by the server from the full record. */
 export type ExpectedRows = Record<TableName, number>;
 
 type CompanyDownloadButtonProps = {
-  company: Company;
+  /** The record without its holdings, as the page ships it. */
+  company: PageCompany;
+  /** The holdings summary and preview the page ships in their place. */
+  summary: ShareholderSummary;
+  preview: CurrentShareholder[];
   /**
    * Row counts the server computed from the full record. The zip is built
-   * from `company` as the browser received it, so if the page payload were
-   * ever trimmed the download would come up short without anyone noticing.
-   * The button compares the two and refuses to download when they differ.
+   * from what the browser assembled (the record plus the holdings it loaded),
+   * so a short list would come up short without anyone noticing. The button
+   * compares the two and refuses to download when they differ.
    */
   expectedRows: ExpectedRows;
 };
@@ -91,14 +98,24 @@ async function buildInline(request: CompanyZipRequest): Promise<Uint8Array> {
 /**
  * Downloads this company's data as a zip: four CSVs, the same tables as an
  * Excel workbook, and the data dictionary. Built in the browser from the
- * record the page already has; the site is static, so nothing is fetched.
- * The export code loads on first click, in a worker, so it is neither in the
- * page bundle nor on the main thread.
+ * record the page has, plus the company's full holdings list, which the page
+ * doesn't carry for a large company: it shares the Shareholders section's
+ * load (`useCompanyHoldings`) and waits for it. The export code loads on
+ * first click, in a worker, so it is neither in the page bundle nor on the
+ * main thread.
  */
 export function CompanyDownloadButton({
-  company,
+  company: pageCompany,
+  summary,
+  preview,
   expectedRows,
 }: CompanyDownloadButtonProps) {
+  const holdings = useCompanyHoldings(pageCompany.permId, summary.count, preview);
+  const company = useMemo<Company>(
+    () => ({ ...pageCompany, currentShareholders: holdings.holdings }),
+    [pageCompany, holdings.holdings],
+  );
+  const waiting = holdings.status === "loading";
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // The UTC day the site was built, `YYYY-MM-DD`; names the zip and heads its
@@ -110,6 +127,14 @@ export function CompanyDownloadButton({
 
   async function handleClick() {
     setError(null);
+    if (holdings.status === "error") {
+      holdings.retry();
+      setError(
+        "This company's holdings could not be loaded, so the download would " +
+          "be incomplete. Trying again; click Download once they load.",
+      );
+      return;
+    }
     const mismatch = rowMismatch(company, expectedRows);
     if (mismatch) {
       setError(
@@ -146,9 +171,9 @@ export function CompanyDownloadButton({
     <div className="relative flex items-center">
       <ActionButton
         icon={DownloadIcon}
-        label={busy ? "Preparing…" : "Download"}
+        label={busy ? "Preparing…" : waiting ? "Loading holdings…" : "Download"}
         onClick={handleClick}
-        disabled={busy}
+        disabled={busy || waiting}
         aria-label={`Download data for ${company.name} (zip of CSV, Excel and data dictionary)`}
         title="Download this company's data: CSV, Excel and a data dictionary"
       />
