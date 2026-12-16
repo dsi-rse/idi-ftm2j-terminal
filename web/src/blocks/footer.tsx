@@ -14,6 +14,7 @@ import {
   LinkedInIcon,
   YouTubeIcon,
 } from "@/components/icon";
+import { cn } from "@/lib/utils";
 
 /**
  * The root of the {@link Footer} compound component. Renders a `footer` tag
@@ -25,8 +26,13 @@ import {
  * alongside every other primary-colored accent.
  */
 function FooterRoot({ children }: PropsWithChildren) {
+  // A size container, so the footer's columns follow the footer's own width
+  // rather than the viewport's: on a company page it sits beside the search
+  // rail, and at a 768px viewport four columns got about 72px each.
   return (
-    <footer className="relative border-t-2 border-primary text-foreground">
+    <footer
+      className={cn("@container relative border-t-2 border-primary text-foreground")}
+    >
       {children}
     </footer>
   );
@@ -156,7 +162,7 @@ function FooterInternalLink({
   return (
     <Link
       href={href}
-      className="inline-flex items-center gap-1 type-body leading-normal hover:text-primary transition-colors"
+      className={cn("inline-flex items-center gap-1 type-caption hover:text-primary transition-colors")}
     >
       {children} <ChevronRightIcon className="size-3" aria-hidden />
     </Link>
@@ -178,7 +184,7 @@ function FooterExternalLink({
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex items-center gap-1 type-body leading-normal hover:text-primary transition-colors"
+      className={cn("inline-flex items-center gap-1 type-caption hover:text-primary transition-colors")}
     >
       {children} <ArrowUpRightIcon className="size-3" aria-hidden />
     </a>

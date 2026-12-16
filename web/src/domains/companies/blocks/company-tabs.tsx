@@ -27,8 +27,8 @@ const TABS: SectionTab[] = [
  * `#subsidiaries`, `#holders`, `#debt`).
  *
  * The active tab is the last section whose top has scrolled past the pinned
- * bar. On the right, "Cite" copies a citation for this page; "Export CSV" is a
- * stub for now.
+ * bar. On the right, from `lg` up, "Cite" copies a citation for this page;
+ * "Export CSV" is a stub for now.
  */
 type CompanyTabsProps = {
   /** Shown alongside the tabs once the bar sticks and the page header is gone. */
@@ -167,7 +167,8 @@ export function CompanyTabs({ companyName }: CompanyTabsProps) {
           >
             {companyName}
           </span>
-          <ul className="flex gap-1 list-none m-0 p-0">
+          {/* Tighter below `sm`, so all four tabs fit a 320px screen. */}
+          <ul className="flex sm:gap-1 list-none m-0 p-0">
             {TABS.map((tab) => {
               const isActive = active === tab.id;
               return (
@@ -176,7 +177,7 @@ export function CompanyTabs({ companyName }: CompanyTabsProps) {
                     href={`#${tab.id}`}
                     onClick={handleClick(tab.id)}
                     className={cn(
-                      "inline-flex items-center px-3 py-2 text-value cursor-pointer",
+                      "inline-flex items-center px-1.5 sm:px-3 py-2 text-value cursor-pointer",
                       "border-b-2 -mb-px transition-colors",
                       "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
                       isActive
@@ -192,7 +193,10 @@ export function CompanyTabs({ companyName }: CompanyTabsProps) {
             })}
           </ul>
         </div>
-        <div className="hidden md:flex shrink-0 items-center gap-2 pb-1">
+        {/* From `lg` only. Between `md` and `lg` the search rail leaves too
+            little room beside the four tabs, and the buttons sat on top of
+            Debt. */}
+        <div className="hidden lg:flex shrink-0 items-center gap-2 pb-1">
           {/* Unwired on purpose. `disabled` rather than styled-to-look-active,
               so it does not promise a behaviour that does not exist yet. */}
           <button

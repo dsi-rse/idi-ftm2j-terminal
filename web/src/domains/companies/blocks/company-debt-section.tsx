@@ -303,9 +303,11 @@ function DebtTable({
           `Table`). Status and Ends hold short values (mostly "Active" or
           "Announced", though "Closed - superseded" takes two lines; a date
           over its kind); Instrument and Parties, the long
-          ones, share the rest. The fixed columns add up to 560px, so the
-          minimum (896px) leaves those two 168px each; below it the table
-          scrolls sideways rather than squeezing them. */}
+          ones, share the rest. Filed on is 160px so its source line
+          ("SEC 8-K Item 2.03", about 120px at the data size) stays on one
+          line. The fixed columns add up to 592px, so the minimum (896px)
+          leaves those two 152px each; below it the table scrolls sideways
+          rather than squeezing them. */}
       <Table className={cn("min-w-4xl")}>
         <Table.Head>
           <tr>
@@ -315,7 +317,7 @@ function DebtTable({
             <Table.HeaderCell className={cn("w-32")}>Ends</Table.HeaderCell>
             <Table.HeaderCell>Parties</Table.HeaderCell>
             <Table.HeaderCell
-              className={cn("w-32")}
+              className={cn("w-40")}
               sortable
               sortDirection={sort.key === "filedOn" ? sort.direction : undefined}
               onSort={() => toggle("filedOn")}

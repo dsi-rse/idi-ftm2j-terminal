@@ -52,7 +52,13 @@ function PopoverContent({
         <BasePopover.Popup
           {...popupProps}
           className={cn(
-            "bg-background border border-muted/25 rounded-card shadow-md p-3 text-sm text-foreground max-w-xs",
+            // The body is prose a reader reads through (a section's or a
+            // fact's explainer), so it takes prose's 16px, not the data's 14.
+            // At that size the longest explainer is taller than the room on
+            // either side of its button on a phone, so the popup is capped to
+            // the space Base UI reports and scrolls within it.
+            "bg-background border border-muted/25 rounded-card shadow-md p-3 text-base text-foreground max-w-xs",
+            "max-h-(--available-height) overflow-y-auto",
             className,
           )}
         >
