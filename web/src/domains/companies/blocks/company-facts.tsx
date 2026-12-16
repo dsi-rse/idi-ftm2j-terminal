@@ -87,7 +87,7 @@ type FactProps = {
 /**
  * One fact: a micro-label over its value, with an info popover where the fact
  * needs explaining. The value is set a size above the data size (`text-base`
- * over the 12px label) so the facts read as the card's summary rather than as
+ * over the 13px label) so the facts read as the card's summary rather than as
  * more labels; the count tiles below keep their own, larger headline numbers.
  * The label row has a minimum height so an info icon does not push a label
  * below its neighbours.

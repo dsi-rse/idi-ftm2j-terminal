@@ -21,8 +21,15 @@ function ArticleRoot({
   children,
   className = "",
 }: PropsWithChildren<ComponentPropsWithoutRef<"article">>) {
+  // `w-full min-w-0`: the page column centres its children, which makes a
+  // child as wide as its widest content. Methodology's table is at least
+  // 672px, so without these the article grew past a phone's width and the
+  // page clipped its text, instead of the table scrolling sideways.
   return (
-    <article id={id} className={`flex flex-col gap-8 ${className}`}>
+    <article
+      id={id}
+      className={cn("flex flex-col gap-8 w-full min-w-0", className)}
+    >
       {children}
     </article>
   );
@@ -106,7 +113,7 @@ ArticleHeaderTitle.displayName = "Article.Header.Title";
  */
 function ArticleHeaderLead({ children }: PropsWithChildren) {
   return (
-    <p className="type-body text-justified md:text-base md:text-left">
+    <p className="type-body text-justified md:text-left">
       {children}
     </p>
   );
@@ -174,7 +181,7 @@ function ArticleBulkDownload({
       <div className="flex-1 space-y-2">
         <p className="type-label text-primary">{label}</p>
         <h2 className="type-display text-xl md:text-2xl">{title}</h2>
-        <p className="type-body md:text-base">{description}</p>
+        <p className="type-body">{description}</p>
         <div className="flex flex-wrap gap-x-3 gap-y-1 pt-1 type-caption">
           <span>{format}</span>
           <span aria-hidden>·</span>
@@ -359,7 +366,7 @@ function ArticleCardItem({
   return (
     <div className={cn("flex flex-col gap-1")}>
       <dt className={cn("type-label text-primary")}>{label}</dt>
-      <dd className={cn("type-body text-value md:text-sm")}>{children}</dd>
+      <dd className={cn("type-body")}>{children}</dd>
     </div>
   );
 }
@@ -420,12 +427,16 @@ function ArticleTableRow({ children }: PropsWithChildren) {
 }
 ArticleTableRow.displayName = "Article.Body.Section.TableRow";
 
-/** One cell of an {@link ArticleTableRow}, set like a card item's passage. */
+/**
+ * One cell of an {@link ArticleTableRow}. Muted like prose but at the data's
+ * 14px, not prose's 16px: a table is scanned across, and wider text would
+ * crowd its columns on a phone.
+ */
 function ArticleTableCell({ children }: PropsWithChildren) {
   return (
     <td
       className={cn(
-        "px-3 py-3 first:pl-2 last:pr-2 break-words align-top type-body text-value md:text-sm",
+        "px-3 py-3 first:pl-2 last:pr-2 break-words align-top type-body text-sm",
       )}
     >
       {children}
@@ -442,7 +453,7 @@ function ArticleSectionList({ children }: PropsWithChildren) {
   return (
     <ul
       className={cn(
-        "type-body md:text-base list-disc pl-5 space-y-1 marker:text-primary",
+        "type-body list-disc pl-5 space-y-1 marker:text-primary",
       )}
     >
       {children}
@@ -469,7 +480,7 @@ function ArticleSectionCitation({ children }: { children: string }) {
     <blockquote
       className={cn(
         "flex items-start gap-4 rounded-card border border-muted/25 p-4",
-        "type-body text-value text-justified md:text-sm md:text-left",
+        "type-body text-justified md:text-left",
         BOX_ACCENT_EDGE,
       )}
     >
@@ -530,7 +541,7 @@ ArticleTerm.displayName = "Article.Body.Term";
  */
 function ArticleSectionParagraph({ children }: PropsWithChildren) {
   return (
-    <p className="type-body text-justified md:text-base md:text-left">
+    <p className="type-body text-justified md:text-left">
       {children}
     </p>
   );
@@ -555,12 +566,12 @@ function ArticleCallout({ children }: PropsWithChildren) {
       <span
         aria-hidden
         className={cn(
-          "flex h-lh shrink-0 items-center type-body text-value md:text-sm",
+          "flex h-lh shrink-0 items-center type-body",
         )}
       >
         <CircleAlertIcon className={cn("size-4 text-primary")} />
       </span>
-      <p className="type-body text-value text-justified md:text-sm md:text-left">
+      <p className="type-body text-justified md:text-left">
         {children}
       </p>
     </div>
@@ -584,7 +595,7 @@ function ArticleQA({ question, children }: PropsWithChildren<ArticleQAProps>) {
         <span className="text-primary mr-2">Q.</span>
         {question}
       </h3>
-      <p className="type-body text-base md:text-lg text-justified md:text-left">
+      <p className="type-body md:text-lg text-justified md:text-left">
         {children}
       </p>
     </div>
@@ -636,7 +647,7 @@ function ArticleDataset({
     <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 py-5">
       <div className="flex-1 space-y-1">
         <h3 className="type-display text-base md:text-lg">{name}</h3>
-        <p className="type-body md:text-base">{description}</p>
+        <p className="type-body">{description}</p>
         <div className="flex flex-wrap gap-x-3 gap-y-1 pt-1 type-caption">
           <span>{size}</span>
           {rows && (

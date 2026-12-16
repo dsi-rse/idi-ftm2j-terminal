@@ -222,15 +222,15 @@ and a component names the role rather than spelling out its properties:
 | `type-stat` | a headline number, in the mono and emboldened with a stroke; size set at the call site |
 | `type-display` | names and headings, semibold; size set at the call site |
 | `type-wordmark` | the FTM2J wordmark, bold |
-| `type-body` | prose |
+| `type-body` | prose: running text that is read, not scanned (article paragraphs, card passages, callouts, explanatory empty states), at 16px on every screen. Popover explainers set their body at the same 16px. Not a one-line empty state, a link list, or a table cell; those take the caption's or data's 14px |
 | `type-chip` | ticker badge, in the mono |
 
 A call site may override one property (`type-label text-primary`); Tailwind
 orders multi-property utilities before single-property ones, so the override
-wins. Two sizes sit below `text-sm`, both tokens and never arbitrary values:
-`text-value` (13px) for data and captions, and `text-micro` (12px, the floor)
-for uppercase labels and chips only. From `text-sm` up the scale is Tailwind's
-own. `font-mono` and `font-sans` never appear in a component: the mono is
+wins. Two sizes are site tokens, never arbitrary values: `text-value` (14px)
+for data and captions, and `text-micro` (13px, the floor) for uppercase labels
+and chips only. They run large because many readers are not native English
+speakers. Every other size is Tailwind's own scale. `font-mono` and `font-sans` never appear in a component: the mono is
 reached only through `type-figure`, `type-stat` and `type-chip`. The subsidiary branch glyph and
 the subsidiary-match arrow are SVG icons, not characters.
 
