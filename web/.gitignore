@@ -20,11 +20,11 @@
 # production
 /build
 
-# pagefind (generated at build time)
-/public/pagefind
-
 # per-company holdings files (scripts/write-holdings.ts, generated at build time)
 /public/holdings
+
+# company search index (scripts/write-search-index.ts, generated at build time)
+/public/search
 
 # build timestamp (written by scripts/write-build-info.mjs at build time)
 /public/build.json

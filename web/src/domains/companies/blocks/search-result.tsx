@@ -3,12 +3,9 @@ import { useEffect, useRef } from "react";
 
 import type { CompanySearchMeta } from "@/domains/companies/stores/companies";
 import { formatRelativeTime } from "@/lib/format-relative-time";
-import {
-  type MatchSegment,
-  type SubsidiaryMatch,
-  windowToMatch,
-} from "@/lib/match-subsidiaries";
+import type { MatchSegment, SubsidiaryMatch } from "@/lib/name-search";
 import { cn } from "@/lib/utils";
+import { windowToMatch } from "@/lib/window-to-match";
 
 import { CompanyBookmark } from "./company-bookmark";
 
@@ -52,12 +49,10 @@ type SearchResultProps = {
    */
   nameSegments?: MatchSegment[];
   /**
-   * The country, displayed sector, and per-ticker runs, segmented for the same
-   * highlight the name and subsidiaries get. Absent when there is no query, so
-   * the row renders plain.
+   * The per-ticker runs, segmented for the same highlight the name and
+   * subsidiaries get. Absent when there is no query, so the row renders plain.
+   * Sector and country are display-only: they are not searched (#100).
    */
-  countrySegments?: MatchSegment[];
-  sectorSegments?: MatchSegment[];
   tickerSegments?: MatchSegment[][];
   /**
    * The PermID, segmented. Rendered on its own labeled line when it is the match
@@ -80,7 +75,7 @@ function hasHighlight(segments?: MatchSegment[]): boolean {
 /**
  * A run of text with the query's hits marked. Shared by the company title and
  * the subsidiary lines so the two highlight identically. Local to this file
- * rather than a shared component: `match-subsidiaries` returns data instead of
+ * rather than a shared component: `name-search` returns data instead of
  * markup precisely to keep `components/` and `domains/` from importing one
  * shared renderer, and the autocomplete popup keeps its own copy for the same
  * reason.
@@ -94,11 +89,11 @@ function hasHighlight(segments?: MatchSegment[]): boolean {
  * 1.4.1).
  *
  * `tinted={false}` drops the background wash and leaves the underline alone, for
- * runs that already sit on their own colored surface — the unselected ticker
- * chip (`bg-muted/25`), where a 25% tint over the chip's own fill reads muddy.
- * There the underline (currentColor) is the whole cue and stays legible because
- * it inherits the chip's text contrast. A selected row's chip suppresses the cue
- * entirely (see the ticker render), so this never lands on the solid accent.
+ * runs whose container carries the tint instead — a matched ticker chip, which
+ * swaps its own gray fill for the same `bg-primary/25` (see the ticker render).
+ * Tinting the run as well would stack gold on gold, and tinting it over the gray
+ * fill read muddy. A selected row's chip suppresses the cue entirely, so this
+ * never lands on the solid accent.
  */
 function Highlighted({
   segments,
@@ -177,8 +172,6 @@ export function SearchResult({
   viewedAt,
   matches,
   nameSegments,
-  countrySegments,
-  sectorSegments,
   tickerSegments,
   permIdSegments,
   matchHint,
@@ -287,20 +280,8 @@ export function SearchResult({
             </p>
           ) : (
             <>
-              <p className={cn(ROW_TEXT, "text-muted")}>
-                {hasHighlight(sectorSegments) && sectorSegments ? (
-                  <Highlighted segments={sectorSegments} />
-                ) : (
-                  (sector ?? "--")
-                )}
-              </p>
-              <p className={cn(ROW_TEXT, "text-muted")}>
-                {hasHighlight(countrySegments) && countrySegments ? (
-                  <Highlighted segments={countrySegments} />
-                ) : (
-                  (country ?? "--")
-                )}
-              </p>
+              <p className={cn(ROW_TEXT, "text-muted")}>{sector ?? "--"}</p>
+              <p className={cn(ROW_TEXT, "text-muted")}>{country ?? "--"}</p>
               {matchHint && (
                 <p className={cn(ROW_TEXT, "text-muted")}>
                   {matchHint}
@@ -323,6 +304,7 @@ export function SearchResult({
           <div className={cn("flex flex-col gap-1")}>
             {tickers.map((ticker, i) => {
               const segments = tickerSegments?.[i];
+              const matched = !active && hasHighlight(segments);
               return (
                 <p
                   key={ticker}
@@ -331,9 +313,13 @@ export function SearchResult({
                     // The selected row's ticker picks up the accent too, so the
                     // whole row reads as selected rather than just its left edge.
                     active && "bg-primary text-primary-foreground border-primary",
+                    // A matched ticker takes the name's highlight gold in place
+                    // of its gray fill and border, so it reads as matched beside
+                    // the tinted name rather than muddier than it.
+                    matched && "bg-primary/25 border-transparent",
                   )}
                 >
-                  {!active && hasHighlight(segments) && segments ? (
+                  {matched && segments ? (
                     <Highlighted segments={segments} tinted={false} />
                   ) : (
                     // A selected row shows no match cue on its ticker: the solid

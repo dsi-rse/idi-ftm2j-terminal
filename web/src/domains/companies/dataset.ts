@@ -148,11 +148,11 @@ export function selectedIndex(): CompanyIndexEntry[] {
 /**
  * The search rail's browse page (1-based) that holds a company, or `null` if
  * it has no page. The rail's ALL tab with an empty query lists every
- * prerendered company sorted by Pagefind on the `companyName` sort key, and
- * Pagefind sorts strings by code point -- "A-Smart" before "A2A", uppercase
- * before lowercase. Plain `<` comparison on the same names reproduces that
- * order, so the rail can open on the page holding the current company without
- * loading every result.
+ * prerendered company in the search index's order (`write-search-index.ts`):
+ * by name in code point order -- "A-Smart" before "A2A", uppercase before
+ * lowercase -- with ties kept in this list's order. The same stable sort here
+ * reproduces that order, so the rail can open on the page holding the current
+ * company without loading every result.
  *
  * The page number, not the company's position, is what goes into each
  * prerendered page. A position shifts for every company after any one that is
