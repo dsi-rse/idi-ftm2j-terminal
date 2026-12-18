@@ -4,7 +4,7 @@
 	"private": true,
 	"scripts": {
 		"dev": "pnpm -s holdings --if-missing && pnpm -s search-index --if-missing && next dev",
-		"build": "rm -rf .next/server/app .next/server/pages public/pagefind && node scripts/write-build-info.mjs && pnpm -s holdings && pnpm -s search-index && next build && pagefind --site .next --glob \"server/app/**/*.html\" --output-path public/pagefind",
+		"build": "rm -rf .next/server/app .next/server/pages && node scripts/write-build-info.mjs && pnpm -s holdings && pnpm -s search-index && next build",
 		"build:prod": "opennextjs-cloudflare build",
 		"start": "next start",
 		"lint": "eslint src scripts",
@@ -25,7 +25,6 @@
 		"lucide-react": "^1.23.0",
 		"next": "16.1.5",
 		"next-themes": "^0.4.6",
-		"pagefind": "^1.4.0",
 		"react": "19.1.5",
 		"react-dom": "19.1.5",
 		"tailwind-merge": "^3.6.0",

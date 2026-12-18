@@ -20,9 +20,6 @@
 # production
 /build
 
-# pagefind (generated at build time)
-/public/pagefind
-
 # per-company holdings files (scripts/write-holdings.ts, generated at build time)
 /public/holdings
 
