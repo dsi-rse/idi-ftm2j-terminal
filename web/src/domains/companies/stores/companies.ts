@@ -25,9 +25,9 @@ export type RecentlyViewedEntry = CompanySearchMeta & {
  * persisted.
  *
  * Callers pass search results, which carry more than this type declares —
- * `CompanySearchResultItem` adds the company's full subsidiary list, up to 1,284
- * names. TypeScript permits that (excess-property checks do not apply to a
- * variable passed as an argument) and the extra field would then be written
+ * `CompanySearchResultItem` adds segments and the subsidiary a result matched
+ * through. TypeScript permits that (excess-property checks do not apply to a
+ * variable passed as an argument) and the extra fields would then be written
  * straight to IndexedDB, where nothing ever reads it: the Recent and Saved tabs
  * search only the fields kept here (see `filterStoredCompanies`), never
  * subsidiaries.

@@ -7,71 +7,46 @@ import {
   type CompanySearchMeta,
   useCompaniesStore,
 } from "@/domains/companies/stores/companies";
-import { useSiteSearch } from "@/hooks/use-site-search";
-import { matchFields } from "@/lib/match-fields";
-import type { MatchSegment, SubsidiaryMatch } from "@/lib/match-subsidiaries";
-import { parseJsonList } from "@/lib/parse-json-list";
-import type { PagefindCompanyMeta } from "@/types/company-search";
+import { useCompanySearch } from "@/hooks/use-company-search";
+import { type CompanyHit, hitHighlights } from "@/lib/company-search";
+import type { MatchSegment, SubsidiaryMatch } from "@/lib/name-search";
 
 const DEBOUNCE_MS = 200;
-/**
- * Alphabetical order, applied only to the empty query.
- *
- * Pagefind's `sort` overrides relevance ranking rather than breaking ties within
- * it, so passing this on every search — which is what used to happen — made the
- * `data-pagefind-weight` values on the indexed page inert and interleaved
- * subsidiary-only matches alphabetically among direct name matches. A search for
- * `waste` would rank a company that merely owns something named "Waste" beside
- * the company actually called Waste Connections.
- *
- * With no query there is no relevance to preserve — the tab is browsing every
- * company — and alphabetical is the only order that makes sense.
- *
- * A general ordering scheme for the corpus is issue #39; this is scoped to the
- * query-present case.
- */
-const SORT = { companyName: "asc" } as const;
+
 
 /**
- * Row identity for deduping. Module-level so it stays referentially stable —
- * `useSiteSearch` holds it in an effect dependency array.
+ * One result as the rail renders it, highlighted against `query`, the query
+ * the result was found for. A row shows the name that matched: the company's
+ * own, or a subsidiary on its own line. An empty query (browsing every
+ * company) highlights nothing.
  */
-const identifyCompany = (company: PagefindCompanyMeta) => company.permId;
-
-function normalize(raw: PagefindCompanyMeta): CompanySearchResultItem {
-  const sectors = parseJsonList(raw.sectors);
-  const tickers = parseJsonList(raw.tickers);
+function toResultItem(hit: CompanyHit, query: string): CompanySearchResultItem {
+  const { company } = hit;
+  const highlights = hitHighlights(hit, query);
   return {
-    permId: raw.permId,
-    companyName: raw.companyName,
-    sector: sectors[0],
-    country: raw.countryName,
-    tickers,
-    subsidiaries: parseJsonList(raw.subsidiaries),
+    permId: company.permId,
+    companyName: company.name,
+    sector: company.sectors[0],
+    country: company.country ?? undefined,
+    tickers: company.tickers,
+    matches: highlights.subsidiary ? [highlights.subsidiary] : [],
+    nameSegments: highlights.name,
+    tickerSegments: company.tickers.map((text, i) => [
+      { text, matched: highlights.tickers[i] },
+    ]),
+    permIdSegments: [{ text: company.permId, matched: highlights.permId }],
   };
 }
 
 export type CompanySearchResultItem = CompanySearchMeta & {
   viewedAt?: number;
   /**
-   * Every subsidiary the company disclosed — what a row matches the query
-   * against to explain itself.
-   *
-   * It lives here rather than on `CompanySearchMeta` on purpose. That type is
-   * the *persisted* shape: bookmarking a company writes one to IndexedDB, and a
-   * company with 1,284 subsidiaries would write 46 KB of names nobody reads
-   * back, since the Recent and Saved tabs search only the stored name, ticker,
-   * PermID, sector and country -- never subsidiaries. Keeping the
-   * field on the search-result type means the persisted record cannot grow one
-   * by accident — and `toSearchMeta` in the store enforces the same boundary at
-   * runtime.
-   */
-  subsidiaries?: string[];
-  /**
-   * The subset of `subsidiaries` that explains this result, pre-segmented for
-   * highlighting. Derived here rather than in the row because the debounced
-   * query lives here — a row would otherwise have to reach into the store for
-   * it, and would recompute on every keystroke instead of every settled search.
+   * The subsidiary this result matched through, pre-segmented for
+   * highlighting: at most one, since a company ranks by its single best name.
+   * Empty when the company's own name, ticker or PermID matched. Derived here
+   * rather than in the row because the debounced query lives here — a row
+   * would otherwise recompute on every keystroke instead of every settled
+   * search.
    */
   matches?: SubsidiaryMatch[];
   /**
@@ -82,12 +57,10 @@ export type CompanySearchResultItem = CompanySearchMeta & {
    */
   nameSegments?: MatchSegment[];
   /**
-   * The country, displayed sector, and each ticker, segmented for the same
-   * in-place highlight the name gets. Derived here alongside `matches` so the
-   * row stays a pure renderer and nothing recomputes per keystroke.
+   * Each ticker, segmented for the same in-place highlight the name gets.
+   * Derived here alongside `matches` so the row stays a pure renderer and
+   * nothing recomputes per keystroke.
    */
-  countrySegments?: MatchSegment[];
-  sectorSegments?: MatchSegment[];
   tickerSegments?: MatchSegment[][];
   /**
    * The PermID, segmented. The row shows it on its own labeled line only when it
@@ -95,11 +68,9 @@ export type CompanySearchResultItem = CompanySearchMeta & {
    */
   permIdSegments?: MatchSegment[];
   /**
-   * An honest one-line cue for a row Pagefind returned that neither a highlight
-   * nor a subsidiary line explains — e.g. a match on the (invisible) PermID, or
-   * a stemmed subsidiary hit too short to name (`ande` crediting the connector
-   * `and`). Absent when the row explains itself. Never asserts a field the
-   * attribution cannot back up.
+   * A one-line cue for a row nothing visible on it explains. The name index
+   * always shows the name that matched, so this is unset; the row still
+   * accepts one.
    */
   matchHint?: string;
 };
@@ -111,8 +82,8 @@ export type CompanySearchHookReturn = {
   currentPage: number;
   /**
    * Where `results` start in the full list -- what the rail numbers rows from.
-   * For the All tab it trails `currentPage` while a new page loads; see
-   * `resultsOffset` on `useSiteSearch`.
+   * The whole ranked list is in memory, so a page is a slice and this always
+   * equals the current page's start.
    */
   resultsOffset: number;
   isLoading: boolean;
@@ -133,57 +104,34 @@ export function useAllCompaniesSearch(): CompanySearchHookReturn {
   }, [searchQuery]);
 
   const offset = (allPage - 1) * PAGE_SIZE;
-  // `SORT` is a module constant rather than an inline object so this stays
-  // referentially stable across renders — `useSiteSearch` has `sort` in an
-  // effect dependency array, and a fresh object each render would re-run the
-  // search forever.
-  const sort = debouncedQuery.trim() === "" ? SORT : undefined;
-  const { handleSearch, results, resultsOffset, totalCount, isLoading } =
-    useSiteSearch<PagefindCompanyMeta>({
-      limit: PAGE_SIZE,
-      offset,
-      sort,
-      emptyQueryBehavior: "all",
-      identify: identifyCompany,
-    });
+  // An empty query lists every company by name; any other is ranked by how
+  // closely each company's best name matches (#100).
+  const { handleSearch, preload, results, resultsQuery, totalCount, isLoading } =
+    useCompanySearch({ limit: PAGE_SIZE, offset, emptyQuery: "all" });
+
+  // Fetch what the query will need on the keystroke, ahead of the debounce.
+  useEffect(() => {
+    preload(searchQuery);
+  }, [searchQuery, preload]);
 
   useEffect(() => {
     handleSearch(debouncedQuery);
   }, [debouncedQuery, handleSearch]);
 
-  const normalized = useMemo(
-    () =>
-      results.map((raw) => {
-        const company = normalize(raw.meta);
-        const field = matchFields(debouncedQuery, raw.content, raw.weightedLocations, {
-          permId: company.permId,
-          name: company.companyName,
-          country: company.country ?? "",
-          tickers: company.tickers ?? [],
-          sectors: parseJsonList(raw.meta.sectors),
-          subsidiaries: company.subsidiaries ?? [],
-        });
-        return {
-          ...company,
-          matches: field.subsidiaries,
-          nameSegments: field.name,
-          countrySegments: field.country,
-          sectorSegments: field.sector,
-          tickerSegments: field.tickers,
-          permIdSegments: field.permId,
-          matchHint: field.hint,
-        };
-      }),
-    [results, debouncedQuery],
+  // Highlighted against the query the rows were found for, which trails
+  // `debouncedQuery` while the next search runs.
+  const items = useMemo(
+    () => results.map((hit) => toResultItem(hit, resultsQuery)),
+    [results, resultsQuery],
   );
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
 
   return {
-    results: normalized,
+    results: items,
     totalCount,
     totalPages,
     currentPage: allPage,
-    resultsOffset,
+    resultsOffset: offset,
     isLoading,
     onNextPage: () => setPage("all", Math.min(allPage + 1, totalPages)),
     onPreviousPage: () => setPage("all", Math.max(allPage - 1, 1)),

@@ -128,8 +128,6 @@ function PanelBody({
           viewedAt={company.viewedAt}
           matches={company.matches}
           nameSegments={company.nameSegments}
-          countrySegments={company.countrySegments}
-          sectorSegments={company.sectorSegments}
           tickerSegments={company.tickerSegments}
           permIdSegments={company.permIdSegments}
           matchHint={company.matchHint}
