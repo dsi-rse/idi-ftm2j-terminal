@@ -52,7 +52,7 @@ import { buildCompanyZip } from "@/domains/companies/export/company-zip";
 import {
   licenseSummary,
   renderDictionary,
-  renderDictionaryTables,
+  snapshotWording,
 } from "@/domains/companies/export/dictionary";
 import type {
   Manifest,
@@ -267,12 +267,21 @@ async function gzipFile(source: string, target: string): Promise<void> {
   );
 }
 
-/** Streams the snapshot zip to disk, one entry at a time, so no CSV is held whole in memory. */
+/**
+ * Streams the snapshot zip to disk, one entry at a time, so no CSV is held
+ * whole in memory. Entries are dated midnight on `date` (`YYYY-MM-DD`), not the
+ * time of the run: a second run on the same day has the same snapshot id, so
+ * it must write the same bytes, or the index would publish a checksum the
+ * uploaded zip doesn't have.
+ */
 async function writeZip(
   target: string,
   entries: { name: string; file: string }[],
-  mtime: Date,
+  date: string,
 ): Promise<void> {
+  // No zone, so local midnight: zip times have no zone and fflate writes the
+  // local clock, which makes this the same everywhere.
+  const mtime = new Date(`${date}T00:00:00`);
   const out = fs.createWriteStream(target);
   const done = new Promise<void>((resolve, reject) => {
     out.on("finish", resolve);
@@ -386,12 +395,13 @@ function checkRowDrops(
 /**
  * Each table's row count must equal what the index says the pages show.
  * company_info has one row per page; subsidiaries and shareholders are summed
- * from the index; open debt rows match `debtCount`, which counts open
- * instruments only.
+ * from the index. The index counts open debt only (`debtCount`), so the open
+ * instruments in the records are checked against it, and the rows written
+ * against the records' open and closed instruments together.
  */
 function checkRowCounts(
   writers: TableWriter[],
-  openDebtRows: number,
+  debt: { open: number; closed: number },
   selected: ReturnType<typeof selectedIndex>,
 ): void {
   const sum = (key: "subsidiaryCount" | "shareholderCount" | "debtCount") =>
@@ -408,12 +418,15 @@ function checkRowCounts(
       rowsOf(writers, "shareholders"),
       sum("shareholderCount"),
     ],
-    ["open debt_instruments rows", openDebtRows, sum("debtCount")],
+    ["open debt instruments", debt.open, sum("debtCount")],
+    [
+      "debt_instruments rows",
+      rowsOf(writers, "debt_instruments"),
+      debt.open + debt.closed,
+    ],
   ];
   for (const [label, got, want] of expected) {
-    if (got !== want) {
-      fail(`${label}: wrote ${got}, the index says ${want}.`);
-    }
+    if (got !== want) fail(`${label}: got ${got}, expected ${want}.`);
   }
 }
 
@@ -487,7 +500,7 @@ async function main(): Promise<void> {
   fs.mkdirSync(STAGING, { recursive: true });
 
   const writers = EXPORT_TABLES.map(openTable);
-  let openDebtRows = 0;
+  const debt = { open: 0, closed: 0 };
   let closedDebtSample: string | null = null;
 
   for (const [i, entry] of selected.entries()) {
@@ -501,7 +514,8 @@ async function main(): Promise<void> {
       );
     }
     const closed = company.currentCommercialDebt.filter((d) => d.closed).length;
-    openDebtRows += company.currentCommercialDebt.length - closed;
+    debt.open += company.currentCommercialDebt.length - closed;
+    debt.closed += closed;
     if (closed > 0) closedDebtSample ??= company.permId;
     if ((i + 1) % 500 === 0) console.log(`  ${i + 1} / ${selected.length}`);
   }
@@ -513,7 +527,7 @@ async function main(): Promise<void> {
   console.log(
     `Rows: ${writers.map((w) => `${w.table.name} ${w.rows}`).join(", ")}.`,
   );
-  checkRowCounts(writers, openDebtRows, selected);
+  checkRowCounts(writers, debt, selected);
 
   const most = (key: "shareholderCount" | "subsidiaryCount" | "debtCount") =>
     selected.reduce((best, e) => (e[key] > best[key] ? e : best)).permId;
@@ -536,11 +550,11 @@ async function main(): Promise<void> {
     buildDate,
   );
 
-  // The dictionary's header carries the build date, so only its column
-  // tables go into the hash: unchanged data must keep its id day to day.
+  // The wording goes in without its dates: unchanged data must keep its id
+  // day to day, and a corrected license must not.
   const contentHash = await hashFiles(
     writers.map((w) => w.csvPath),
-    [renderDictionaryTables(), String(SCHEMA_VERSION)],
+    [snapshotWording(), String(SCHEMA_VERSION)],
   );
 
   const previousIndex = readPreviousIndex();
@@ -593,7 +607,7 @@ async function main(): Promise<void> {
       ...writers.map((w) => ({ name: `${w.table.name}.csv`, file: w.csvPath })),
       { name: "dictionary.md", file: dictionaryPath },
     ],
-    builtAt,
+    buildDate,
   );
 
   const permIds = selected.map((e) => e.permId);
