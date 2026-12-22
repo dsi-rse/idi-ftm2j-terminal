@@ -182,6 +182,12 @@ jobs:
           R2_ENDPOINT: https://${{ secrets.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com
           BUCKET: ${{ vars.R2_DOWNLOADS_BUCKET }}
 
+      # Before anything is written: the export's own checks compare two outputs
+      # of the same table definitions, so only these catch a wrong column.
+      - name: Run tests
+        run: pnpm test
+        working-directory: project/web
+
       - name: Export the downloads snapshot
         run: pnpm run export
         working-directory: project/web

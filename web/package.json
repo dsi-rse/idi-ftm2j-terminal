@@ -8,6 +8,7 @@
 		"build:prod": "opennextjs-cloudflare build",
 		"start": "next start",
 		"lint": "eslint src scripts",
+		"test": "tsx --test \"src/**/*.test.ts\"",
 		"export": "tsx scripts/export-snapshot.ts",
 		"holdings": "tsx --env-file-if-exists=.env.local scripts/write-holdings.ts",
 		"deploy": "opennextjs-cloudflare deploy",
