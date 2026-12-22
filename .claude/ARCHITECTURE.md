@@ -123,6 +123,11 @@ Build scripts run with `tsx` (e.g. `export-snapshot.ts`, the bulk download
 export). They sit outside the layer map: a script may import from `src/`,
 and nothing in `src/` imports from `scripts/`.
 
+### Tests
+
+`<file>.test.ts` beside the file it tests, on Node's built-in runner:
+`pnpm test`. CI runs them before the bulk export.
+
 ## Key patterns
 
 ### Compound components

@@ -1,3 +1,4 @@
+import { stripControlChars } from "@/lib/strip-control-chars";
 import { zip } from "@/lib/zip";
 
 /**
@@ -32,17 +33,10 @@ const PKG_REL_NS =
   "http://schemas.openxmlformats.org/package/2006/relationships";
 const XML_DECL = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
 
-/**
- * Characters XML 1.0 cannot carry at all, even escaped. A cell holding one
- * makes Excel reject the whole file, so they are dropped. Real data has none
- * today; this keeps a stray control character from breaking a download.
- */
-const XML_INVALID =
-  /[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
-
 function escapeXml(text: string): string {
-  return text
-    .replace(XML_INVALID, "")
+  // Characters XML can't hold even escaped go first: one makes Excel reject
+  // the whole file.
+  return stripControlChars(text)
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
