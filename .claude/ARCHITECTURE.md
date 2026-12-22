@@ -222,7 +222,7 @@ and a component names the role rather than spelling out its properties:
 | `type-stat` | a headline number, in the mono and emboldened with a stroke; size set at the call site |
 | `type-display` | names and headings, semibold; size set at the call site |
 | `type-wordmark` | the FTM2J wordmark, bold |
-| `type-body` | prose: running text that is read, not scanned (article paragraphs, card passages, callouts, explanatory empty states), at 16px on every screen. Popover explainers set their body at the same 16px. Not a one-line empty state, a link list, or a table cell; those take the caption's or data's 14px |
+| `type-body` | prose: running text that is read, not scanned (article paragraphs, card passages, callouts, explanatory empty states), at 16px on every screen. Popover explainers set their body at the same 16px. Not a one-line empty state, a link list, or a table cell; those take the caption's or data's 14px. An article's own table is the exception: its cells hold prose, so they are `type-body text-value`, prose's line height at the data's size |
 | `type-chip` | ticker badge, in the mono |
 
 A call site may override one property (`type-label text-primary`); Tailwind
