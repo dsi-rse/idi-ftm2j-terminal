@@ -1514,12 +1514,14 @@ def debt_unparseable_maturity_date_is_ignored() -> None:
     }, f"a garbage maturity held the instrument open: {_statuses(debt)}"
 
 
-def debt_superseded_instrument_ships_closed() -> None:
-    """An amended instrument ships closed beside its open replacement.
+def debt_superseded_instrument_is_left_out() -> None:
+    """An amended instrument's earlier state is left out; its replacement stays.
 
     Lineage points from the newer instrument back at the older one, and CDT
     marks the older one as no longer the lineage head -- which is what the build
-    reads.
+    reads. The CDT dashboard lists only lineage heads, so the terminal does
+    too: shipping the earlier state, even hidden as closed, would show the old
+    and amended versions of one facility side by side.
     """
     original = "dim::fixture000000000000000001"
     replacement = "dim::fixture000000000000000002"
@@ -1543,9 +1545,8 @@ def debt_superseded_instrument_ships_closed() -> None:
     )
     debt = result.by_permid("5000000001")["currentCommercialDebt"]
     assert _statuses(debt) == {
-        "revolving credit facility": ("Closed - superseded", True),
         "amended revolving credit facility": ("Active", False),
-    }, _statuses(debt)
+    }, f"expected only the replacement, got {_statuses(debt)}"
 
 
 def debt_retired_instrument_ships_closed() -> None:
@@ -1600,19 +1601,29 @@ def debt_split_parent_stays_as_on_the_dashboard() -> None:
     }, _statuses(debt)
 
 
-def debt_ambiguous_amendment_ships_closed() -> None:
-    """A prior state CDT marks as no longer the lineage head is closed.
+def debt_ambiguous_amendment_is_left_out() -> None:
+    """A prior state CDT marks as no longer the lineage head is left out.
 
     When an amendment has two children CDT publishes no
     `superseded_by_debt_instrument_id`, so `is_lineage_head` is the only
-    signal. It must survive the parquet round trip as a plain `False`:
-    `lifecycle.py` tests `is False`, which a numpy bool would fail.
+    signal, both for listing (only heads are listed) and for status. It must
+    survive the parquet round trip as a plain `False`: `lifecycle.py` tests
+    `is False`, which a numpy bool would fail. The row no longer reaches a
+    page, so the status is read off the build's own report of what it left
+    out.
     """
     result = run_debt_build(debt=cdt_rows({"is_lineage_head": False}))
     debt = result.by_permid("5000000001")["currentCommercialDebt"]
-    assert _statuses(debt) == {
-        "revolving credit facility": ("Closed - superseded", True)
-    }, f"a superseded state read open: {_statuses(debt)}"
+    assert debt == [], f"a non-head state rendered: {_statuses(debt)}"
+    reports = [
+        m
+        for m in result.messages(logging.INFO)
+        if "Left out 1 earlier states" in m and "Closed - superseded 1" in m
+    ]
+    assert reports, (
+        "expected the build to report one Closed - superseded state left out, "
+        f"got {result.messages(logging.INFO)}"
+    )
 
 
 def debt_commitment_end_dates_a_revolver() -> None:
@@ -2397,10 +2408,10 @@ CASES = [
     debt_matured_instrument_ships_closed,
     debt_future_instrument_is_active,
     debt_unparseable_maturity_date_is_ignored,
-    debt_superseded_instrument_ships_closed,
+    debt_superseded_instrument_is_left_out,
     debt_retired_instrument_ships_closed,
     debt_split_parent_stays_as_on_the_dashboard,
-    debt_ambiguous_amendment_ships_closed,
+    debt_ambiguous_amendment_is_left_out,
     debt_commitment_end_dates_a_revolver,
     debt_repaid_event_closes_the_instrument,
     debt_non_member_edges_attach_no_mentions,

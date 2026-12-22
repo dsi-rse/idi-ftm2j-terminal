@@ -308,7 +308,7 @@ function DebtTable({
       </Table.Toolbar>
       {/* Widths are set here so sorting cannot reflow the columns (see
           `Table`). Status and Ends hold short values (mostly "Active" or
-          "Announced", though "Closed - superseded" takes two lines; a date
+          "Announced", though a "Closed - …" label takes two lines; a date
           over its kind); Instrument and Parties, the long
           ones, share the rest. The fixed columns add up to 560px, so the
           minimum (896px) leaves those two 168px each; below it the table
@@ -351,7 +351,7 @@ function DebtTable({
                     closed and hidden; the line below offers them. */}
                 {query.trim()
                   ? "No debt instruments match your search."
-                  : "No active debt instruments."}
+                : "No open debt instruments."}
               </Table.Empty>
             ) : (
               visible.map((instrument, i) => {
@@ -459,9 +459,18 @@ function DebtTable({
               {closedCount.toLocaleString("en-US")} closed{" "}
               {closedCount === 1 ? "instrument" : "instruments"}{" "}
               {showClosed ? "shown." : "hidden."}{" "}
+              {/* The label carries the state (Show/Hide), so there is no
+                  aria-pressed, which would announce it a second time. The
+                  accessible name spells out what is shown or hidden for a
+                  reader who tabs straight to the button, and starts with the
+                  visible word so voice control still matches it. */}
               <button
                 type="button"
-                aria-pressed={showClosed}
+                aria-label={
+                  showClosed
+                    ? "Hide closed instruments"
+                    : "Show closed instruments"
+                }
                 onClick={() => changeShowClosed(!showClosed)}
                 className={cn(
                   "type-caption cursor-pointer underline",
@@ -488,15 +497,17 @@ function DebtTable({
 }
 
 const INFO_COPY =
-  "Commercial debt instruments mentioned in this company's 8-K and 6-K filings from 2016 to the present, one row per instrument. Each instrument name links to its page on the Commercial Debt Tracker, and each filing date to the filing it was extracted from. Parties are everyone the filings name other than the borrower, with their role. Statuses follow the Commercial Debt Tracker's own definitions. Closed instruments — matured, repaid, terminated, exchanged, defaulted, or superseded — are hidden by default; use Show in the line under the table to see them. Private debt never disclosed in an 8-K or 6-K does not appear at all.";
+  "Commercial debt instruments mentioned in this company's 8-K and 6-K filings from 2016 to the present, one row per instrument. Each instrument name links to its page on the Commercial Debt Tracker, and each filing date to the filing it was extracted from. Parties are everyone the filings name other than the borrower, with their role. Statuses follow the Commercial Debt Tracker's own definitions. Closed instruments — matured, repaid, terminated, exchanged, or defaulted — are hidden by default; use Show in the line under the table to see them. As on the Commercial Debt Tracker, an amended instrument appears once, as its latest version. Private debt never disclosed in an 8-K or 6-K does not appear at all.";
 
 /**
- * The count line under the section title: how many instruments are active, and
- * when the most recent of them was filed. "Active" here means not closed, and
- * both numbers describe only those, so the line stays true whichever way the
- * closed instruments are shown or hidden and matches the Overview stat. The status split is
- * left to the Status column; spelled out here it made the line too long to take
- * in at a glance.
+ * The count line under the section title: how many instruments are open, and
+ * when the most recent of them was filed. "Open" means not closed: it covers
+ * Announced and Unknown as well as the Active statuses, which is why the line
+ * does not say "active", a word the Status column uses for a narrower set.
+ * Both numbers describe only open instruments, so the line stays true whether
+ * closed instruments are shown or hidden, and matches the Overview stat. The
+ * status split is left to the Status column; spelled out here it made the line
+ * too long to take in at a glance.
  *
  * The date is the latest of many. Unlike the subsidiaries section, whose rows
  * all come from one filing, a company's debt is assembled from every 8-K that
@@ -504,14 +515,14 @@ const INFO_COPY =
  * the section and the per-row "Filed on" column carries the rest.
  */
 function subtitle(debt: CurrentCommercialDebt[]): string {
-  const active = debt.filter((instrument) => !instrument.closed);
-  if (active.length === 0) return "0 active";
-  const latest = active.reduce(
+  const open = debt.filter((instrument) => !instrument.closed);
+  if (open.length === 0) return "0 open";
+  const latest = open.reduce(
     (newest, instrument) =>
       instrument.asOf > newest ? instrument.asOf : newest,
     "",
   );
-  return `${active.length.toLocaleString("en-US")} active · latest filed on ${latest}`;
+  return `${open.length.toLocaleString("en-US")} open · latest filed on ${latest}`;
 }
 
 /**

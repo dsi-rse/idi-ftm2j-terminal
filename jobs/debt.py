@@ -294,9 +294,11 @@ def require_renderable_citations(
     resolved to a PermID renders nowhere -- 14 of them today across 9 CIKs, a
     bucket that grows whenever CDT covers a company the PermID mapping does not
     yet -- and failing the whole build over a row no reader can reach trades the
-    site for a rule about invisible data. Closed instruments are inside the mask:
-    they ship, hidden until the reader asks for them, and a hidden row that
-    throws on prerender breaks the page just the same.
+    site for a rule about invisible data. The earlier states of an amended
+    instrument (not lineage heads) render nowhere either, so they sit outside
+    the mask for the same reason. Closed instruments are inside it: they ship,
+    hidden until the reader asks for them, and a hidden row that throws on
+    prerender breaks the page just the same.
 
     Those rows still get reported. A processor-run mismatch that lands only on
     unrenderable instruments is worth knowing about before it lands on a
@@ -433,12 +435,14 @@ def attach_commercial_debt(
 
     Mutates `companies` in place, filling `currentCommercialDebt`.
 
-    Every instrument whose CIK has a company page ships, labelled with its
-    CDT dashboard status and flagged `closed` when that status is in
-    `DEBT_CLOSED_STATUSES` -- matured, repaid, terminated, exchanged,
-    defaulted, or superseded. The frontend hides closed instruments until the
-    reader turns them on, as the dashboard does, and `debtCount` counts only
-    the open ones. That departs from the FTM2J tech spec, which admits an
+    Every lineage-head instrument whose CIK has a company page ships,
+    labelled with its CDT dashboard status and flagged `closed` when that
+    status is in `DEBT_CLOSED_STATUSES` -- matured, repaid, terminated,
+    exchanged, or defaulted. The frontend hides closed instruments until the
+    reader asks for them, as the dashboard does, and `debtCount` counts only
+    the open ones. The earlier states of an amended instrument are left out,
+    as the dashboard leaves them out: it lists an instrument only when it is
+    the head of its amendment lineage, so one facility never appears twice. That departs from the FTM2J tech spec, which admits an
     instrument only when its end date is in the future: IDI asked for closed
     instruments to stay reachable (issue #83). The terminal and the dashboard
     agree on which instruments are closed because both run the same
@@ -491,11 +495,19 @@ def attach_commercial_debt(
     status_of = resolved["debt_instrument_id"].map(lambda value: statuses[str(value)])
     closed = status_of.map(lambda status: status.status in DEBT_CLOSED_STATUSES)
 
+    # Only the head of each amendment lineage is listed, as on the CDT
+    # dashboard, whose publisher adds an instrument to its browse and company
+    # tables only `if instrument.get("is_lineage_head")`. The earlier states
+    # read `Closed - superseded`; listing them would show the old and amended
+    # versions of one facility side by side. `.eq(True)` matches that
+    # truthiness test for a null as well as for False.
+    lineage_head = resolved["is_lineage_head"].eq(True)
+
     # The set that reaches a page, and so the set that must be citable: every
-    # instrument with a company page, closed ones included, since they ship
+    # lineage head with a company page, closed ones included, since they ship
     # too. Unknown CIKs are built nowhere, so the citation guard covers exactly
     # what ships rather than the whole file.
-    renders = known_cik
+    renders = known_cik & lineage_head
     require_renderable_citations(resolved, renders, logger)
 
     in_scope = resolved[renders]
@@ -551,10 +563,23 @@ def attach_commercial_debt(
         _format_counts(attached),
     )
     logger.info(
+        "Left out %d earlier states of amended instruments whose CIK has a "
+        "company page, as the CDT dashboard does: only the head of each "
+        "amendment lineage is listed. By status: %s.",
+        int((known_cik & ~lineage_head).sum()),
+        _format_counts(
+            Counter(
+                debt_status_label(status)
+                for status in status_of[known_cik & ~lineage_head]
+            )
+        )
+        or "none",
+    )
+    logger.info(
         "A further %d debt instruments belong to %d CIKs that company-info has "
         "not resolved to a PermID, so they are not rendered anywhere.",
-        int((~known_cik).sum()),
-        resolved.loc[~known_cik, "cik"].nunique(),
+        int((~known_cik & lineage_head).sum()),
+        resolved.loc[~known_cik & lineage_head, "cik"].nunique(),
     )
 
 
