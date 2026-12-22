@@ -1,3 +1,4 @@
+import { stripControlChars } from "@/lib/strip-control-chars";
 import type {
   Company,
   CurrentCommercialDebt,
@@ -130,9 +131,11 @@ function defineTable<Row>(table: {
     })),
     *rows(company, context) {
       for (const row of table.rowsFor(company)) {
-        yield table.columns.map((column) =>
-          column.value(row, company, context),
-        );
+        yield table.columns.map((column) => {
+          const value = column.value(row, company, context);
+          // Here rather than in a writer, so every format holds the same text.
+          return typeof value === "string" ? stripControlChars(value) : value;
+        });
       }
     },
     rowCount: (company) => table.rowsFor(company).length,
