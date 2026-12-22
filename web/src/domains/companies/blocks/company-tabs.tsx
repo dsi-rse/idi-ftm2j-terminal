@@ -27,7 +27,7 @@ const TABS: SectionTab[] = [
  * `#subsidiaries`, `#holders`, `#debt`).
  *
  * The active tab is the last section whose top has scrolled past the pinned
- * bar. On the right, from `lg` up, "Cite" copies a citation for this page;
+ * bar. On the right, where the bar has room, "Cite" copies a citation for this page;
  * "Export CSV" is a stub for now.
  */
 type CompanyTabsProps = {
@@ -153,7 +153,7 @@ export function CompanyTabs({ companyName }: CompanyTabsProps) {
       <div ref={sentinelRef} aria-hidden className="h-0 -mb-4" />
       <nav
         aria-label="Company sections"
-        className="sticky top-0 z-10 flex items-end justify-between gap-4 border-b border-muted/25 bg-background/95 backdrop-blur"
+        className="@container sticky top-0 z-10 flex items-end justify-between gap-4 border-b border-muted/25 bg-background/95 backdrop-blur"
       >
         <div className="flex min-w-0 items-end gap-4">
           {/* Shown only while pinned, since the page header shows it otherwise.
@@ -193,10 +193,10 @@ export function CompanyTabs({ companyName }: CompanyTabsProps) {
             })}
           </ul>
         </div>
-        {/* From `lg` only. Between `md` and `lg` the search rail leaves too
-            little room beside the four tabs, and the buttons sat on top of
-            Debt. */}
-        <div className="hidden lg:flex shrink-0 items-center gap-2 pb-1">
+        {/* By the bar's own width, not the window's: the search rail beside it
+            can be dragged from 240px to 560px, and with too little room left
+            the buttons sat on top of Debt. */}
+        <div className="hidden @2xl:flex shrink-0 items-center gap-2 pb-1">
           {/* Unwired on purpose. `disabled` rather than styled-to-look-active,
               so it does not promise a behaviour that does not exist yet. */}
           <button

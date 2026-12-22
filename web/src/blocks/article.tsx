@@ -436,7 +436,7 @@ function ArticleTableCell({ children }: PropsWithChildren) {
   return (
     <td
       className={cn(
-        "px-3 py-3 first:pl-2 last:pr-2 break-words align-top type-body text-sm",
+        "px-3 py-3 first:pl-2 last:pr-2 break-words align-top type-body text-value",
       )}
     >
       {children}
