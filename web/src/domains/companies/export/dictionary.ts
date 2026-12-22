@@ -61,13 +61,26 @@ export function licenseSummary(table: ExportTable): {
   };
 }
 
-/**
- * The column tables alone: everything in `dictionary.md` but its dated
- * header. The bulk export hashes this, not the whole file, so unchanged data
- * keeps its snapshot id from one day's build to the next.
- */
-export function renderDictionaryTables(): string {
+/** The column tables: everything in `dictionary.md` but its header. */
+function renderDictionaryTables(): string {
   return EXPORT_TABLES.map(tableSection).join("\n\n") + "\n";
+}
+
+/**
+ * Every word the bulk files carry besides their data: the column tables, the
+ * license and source terms in the dictionary's header, and each Parquet
+ * file's license metadata. The bulk export hashes this, so a corrected
+ * license reaches the published files even when the data hasn't changed. The
+ * header's dates are left out, so unchanged data and wording keep their
+ * snapshot id from one day's build to the next.
+ */
+export function snapshotWording(): string {
+  return [
+    LICENSE_LINE,
+    DATA_SOURCES,
+    ...EXPORT_TABLES.map((table) => JSON.stringify(licenseSummary(table))),
+    renderDictionaryTables(),
+  ].join("\n");
 }
 
 /**

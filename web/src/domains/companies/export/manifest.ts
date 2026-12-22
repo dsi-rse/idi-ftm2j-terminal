@@ -57,14 +57,14 @@ export type SnapshotChanges = {
 /** `snapshots/<id>/manifest.json`. */
 export type Manifest = {
   schema_version: number;
-  /** `YYYY-MM-DD-<first 8 hex of contentHash>`, the UTC build date. Same id, same bytes. */
+  /** `YYYY-MM-DD-<first 8 hex of contentHash>`, the UTC build date. Same id, same files, byte for byte; only this manifest's own `builtAt` can differ. */
   id: string;
   /** ISO 8601 timestamp of the export run. */
   builtAt: string;
   companyCount: number;
   /** Every PermID in the snapshot, in `selectedIndex()` order. */
   permIds: string[];
-  /** SHA-256 over the uncompressed CSVs in table order, the dictionary's column tables (not its dated header) and `schema_version`. */
+  /** SHA-256 over the uncompressed CSVs in table order, the files' wording (`snapshotWording`: column descriptions, license and source terms, no dates) and `schema_version`. */
   contentHash: string;
   codec: ParquetCodec;
   /**
