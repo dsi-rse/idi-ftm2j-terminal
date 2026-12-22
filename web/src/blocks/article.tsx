@@ -19,10 +19,13 @@ const BOX_ACCENT_EDGE = "border-l-2 border-l-primary/70";
 function ArticleRoot({
   id,
   children,
-  className = "",
+  className,
 }: PropsWithChildren<ComponentPropsWithoutRef<"article">>) {
   return (
-    <article id={id} className={`flex flex-col gap-8 ${className}`}>
+    // `w-full`, or a centring parent sizes the article to its widest child: a
+    // table's minimum width then pushes the page past a phone's edges, where
+    // it is clipped, instead of scrolling inside its own box.
+    <article id={id} className={cn("w-full flex flex-col gap-8", className)}>
       {children}
     </article>
   );
