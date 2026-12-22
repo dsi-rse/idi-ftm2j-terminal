@@ -172,7 +172,10 @@ export function Pagination({
       aria-label="Pagination"
       className={cn("flex justify-center", className)}
     >
-      <ul className="flex items-center gap-1">
+      {/* Wraps rather than overflowing: the full list with both ellipses is
+          about 330px, wider than a card on a 320px screen, where the page
+          clipped "Next page". */}
+      <ul className={cn("flex flex-wrap items-center justify-center gap-1")}>
         <li>
           <button
             type="button"

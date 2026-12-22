@@ -28,7 +28,9 @@ const TOOL_SUITE_LINKS = [
 export function Footer() {
   return (
     <FooterBlock.Root>
-      <FooterBlock.Row className="pt-16 pb-6 grid grid-cols-1 gap-12 md:grid-cols-4">
+      {/* Columns by the footer's width (see `Footer.Root`): four need about
+          896px, so the acknowledgment paragraph keeps a readable measure. */}
+      <FooterBlock.Row className="pt-16 pb-6 grid grid-cols-1 gap-12 @lg:grid-cols-2 @4xl:grid-cols-4">
         <FooterBlock.Column justify="left">
           <FooterBlock.Wordmark />
           <FooterBlock.LogoImage

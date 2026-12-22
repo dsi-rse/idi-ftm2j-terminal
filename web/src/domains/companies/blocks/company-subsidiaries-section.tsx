@@ -140,7 +140,13 @@ function SubsidiaryLines({ rows }: { rows: SubsidiaryRow[] }) {
         {rows.map((row, i) => (
           <li
             key={`${row.name}-${i}`}
-            className="grid grid-cols-[minmax(0,1fr)_auto] gap-4 px-2 py-0.5 hover:bg-overlay"
+            className={cn(
+              // Below `sm` the jurisdiction wraps in a fixed share of the row:
+              // kept on one line, "United Arab Emirates" left the name about
+              // 70px on a phone.
+              "grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] sm:grid-cols-[minmax(0,1fr)_auto]",
+              "gap-4 px-2 py-0.5 hover:bg-overlay",
+            )}
           >
             {/* The branch does not shrink, so a long name wraps under itself. */}
             <span className="flex min-w-0 items-start">
@@ -150,9 +156,11 @@ function SubsidiaryLines({ rows }: { rows: SubsidiaryRow[] }) {
                   style={{ marginLeft: `${(row.depth - 1) * 1.5}rem` }}
                 />
               ) : null}
-              <span className="min-w-0 type-display">{row.name}</span>
+              <span className={cn("min-w-0 break-words type-display")}>
+                {row.name}
             </span>
-            <span className="type-caption whitespace-nowrap">
+            </span>
+            <span className={cn("type-caption sm:whitespace-nowrap")}>
               {row.jurisdiction ?? ""}
             </span>
           </li>
@@ -326,7 +334,7 @@ export function CompanySubsidiariesSection({ company }: CompanySubsidiariesSecti
   ) : null;
   const noMatches =
     filtering && filtered.length === 0 ? (
-      <p className={cn("type-body m-0 mt-2")}>
+      <p className={cn("type-caption m-0 mt-2")}>
         No subsidiaries match your search.
       </p>
     ) : null;

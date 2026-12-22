@@ -30,9 +30,9 @@ const TABS: SectionTab[] = [
  * `#subsidiaries`, `#holders`, `#debt`).
  *
  * The active tab is the last section whose top has scrolled past the pinned
- * bar. On the right sit the page's `actions` (the download button, composed by
- * the route so this bar never handles the company record) and "Cite", which
- * copies a citation for this page.
+ * bar. On the right, where the bar has room, sit the page's `actions` (the
+ * download button, composed by the route so this bar never handles the company
+ * record) and "Cite", which copies a citation for this page.
  */
 type CompanyTabsProps = {
   /** Shown alongside the tabs once the bar sticks and the page header is gone. */
@@ -157,7 +157,7 @@ export function CompanyTabs({ companyName, actions }: CompanyTabsProps) {
       <div ref={sentinelRef} aria-hidden className="h-0 -mb-4" />
       <nav
         aria-label="Company sections"
-        className="sticky top-0 z-10 flex items-end justify-between gap-4 border-b border-muted/25 bg-background/95 backdrop-blur"
+        className="@container sticky top-0 z-10 flex items-end justify-between gap-4 border-b border-muted/25 bg-background/95 backdrop-blur"
       >
         <div className="flex min-w-0 items-end gap-4">
           {/* Shown only while pinned, since the page header shows it otherwise.
@@ -171,7 +171,8 @@ export function CompanyTabs({ companyName, actions }: CompanyTabsProps) {
           >
             {companyName}
           </span>
-          <ul className="flex gap-1 list-none m-0 p-0">
+          {/* Tighter below `sm`, so all four tabs fit a 320px screen. */}
+          <ul className="flex sm:gap-1 list-none m-0 p-0">
             {TABS.map((tab) => {
               const isActive = active === tab.id;
               return (
@@ -180,7 +181,7 @@ export function CompanyTabs({ companyName, actions }: CompanyTabsProps) {
                     href={`#${tab.id}`}
                     onClick={handleClick(tab.id)}
                     className={cn(
-                      "inline-flex items-center px-3 py-2 text-value cursor-pointer",
+                      "inline-flex items-center px-1.5 sm:px-3 py-2 text-value cursor-pointer",
                       "border-b-2 -mb-px transition-colors",
                       "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
                       isActive
@@ -196,7 +197,10 @@ export function CompanyTabs({ companyName, actions }: CompanyTabsProps) {
             })}
           </ul>
         </div>
-        <div className="hidden md:flex shrink-0 items-center gap-2 pb-1">
+        {/* By the bar's own width, not the window's: the search rail beside it
+            can be dragged from 240px to 560px, and with too little room left
+            the buttons sat on top of Debt. */}
+        <div className="hidden @2xl:flex shrink-0 items-center gap-2 pb-1">
           {actions}
           <CiteButton companyName={companyName} />
         </div>

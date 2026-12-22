@@ -1,4 +1,34 @@
+import { cn } from "@/lib/utils";
 import type { Source } from "@/types/domain";
+
+/**
+ * Names up to this many characters stay on one line. The longest form name,
+ * "SEC 10-K/A Exhibit 21", is 21; at the data size that is about 150px, which
+ * fits the narrowest source line (a 320px screen).
+ */
+const UNBROKEN_NAME_MAX = 24;
+
+/**
+ * A source name kept from splitting mid-name. Browsers break after a hyphen
+ * and at spaces, which turns "SEC 20-F" into "SEC 20-" / "F" or "SEC" /
+ * "20-F". A short name is held on one line whole. A longer one, such as
+ * "U.S. SECURITIES AND EXCHANGE COMMISSION (SEC)", still wraps at its spaces
+ * so it fits a narrow footer; only its hyphenated words are held together.
+ */
+function unbrokenFormNames(name: string) {
+  if (name.length <= UNBROKEN_NAME_MAX) {
+    return <span className={cn("whitespace-nowrap")}>{name}</span>;
+  }
+  return name.split(/(\s+)/).map((word, i) =>
+    word.includes("-") ? (
+      <span key={i} className={cn("whitespace-nowrap")}>
+        {word}
+      </span>
+    ) : (
+      word
+    ),
+  );
+}
 
 type SourceCitationProps = {
   source: Source;
@@ -31,11 +61,11 @@ export function SourceCitation({ source, detail }: SourceCitationProps) {
       <a
         href={source.url}
         title={source.url}
-        className="underline hover:text-foreground"
+        className={cn("underline hover:text-foreground")}
         target="_blank"
         rel="noreferrer"
       >
-        {source.name}
+        {unbrokenFormNames(source.name)}
       </a>
       {detail ? ` (${detail})` : null}.
     </>

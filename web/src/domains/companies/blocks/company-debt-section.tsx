@@ -76,6 +76,22 @@ function sortDebt(
 }
 
 /**
+ * The Starts cell: the date the instrument's terms began, when a filing states
+ * it. That is not the Filed on date: a filing can disclose an instrument that
+ * began years earlier or one that has yet to begin. Half the instruments have
+ * no start date in their filings, so, as in the Ends cell, a missing one is
+ * said rather than left blank.
+ */
+function StartDateCell({ instrument }: { instrument: CurrentCommercialDebt }) {
+  if (instrument.startDate) return <Table.Cell primary={instrument.startDate} />;
+  return (
+    <Table.Cell
+      primary={<span className={cn("text-muted")}>Not disclosed</span>}
+    />
+  );
+}
+
+/**
  * The Ends cell: the maturity, or, for a revolver whose filing states only when
  * the commitment ends, that date, with the second line saying which it is. An
  * instrument the filings give no end date for says so rather than showing
@@ -307,15 +323,17 @@ function DebtTable({
         />
       </Table.Toolbar>
       {/* Widths are set here so sorting cannot reflow the columns (see
-          `Table`). Status and Ends hold short values (mostly "Active" or
-          "Announced", though a "Closed - …" label takes two lines; a date
-          over its kind); Instrument and Parties, the long
-          ones, share the rest. The fixed columns add up to 560px, so the
-          minimum (896px) leaves those two 168px each; below it the table
-          scrolls sideways rather than squeezing them. */}
+          `Table`). Status, Starts and Ends hold short values (mostly "Active"
+          or "Announced", though a "Closed - …" label takes two lines; a
+          date; a date over its kind); Instrument and Parties, the long
+          ones, share the rest. Filed on is 160px so its source line
+          ("SEC 8-K Item 2.03", about 120px at the data size) stays on one
+          line. The fixed columns add up to 720px, so the minimum (1024px)
+          leaves those two 152px each; below it the table scrolls sideways
+          rather than squeezing them. */}
       <div className={cn(fill && "min-h-0 flex-1 overflow-auto")}>
         <Table
-          className={cn("min-w-4xl")}
+          className={cn("min-w-5xl")}
           containerClassName={cn(fill && "overflow-x-visible")}
         >
           <Table.Head sticky={fill}>
@@ -323,10 +341,11 @@ function DebtTable({
               <Table.HeaderCell className={cn("w-16")}>#</Table.HeaderCell>
               <Table.HeaderCell>Instrument</Table.HeaderCell>
               <Table.HeaderCell className={cn("w-28")}>Status</Table.HeaderCell>
+              <Table.HeaderCell className={cn("w-32")}>Starts</Table.HeaderCell>
               <Table.HeaderCell className={cn("w-32")}>Ends</Table.HeaderCell>
               <Table.HeaderCell>Parties</Table.HeaderCell>
               <Table.HeaderCell
-                className={cn("w-32")}
+                className={cn("w-40")}
                 sortable
                 sortDirection={sort.key === "filedOn" ? sort.direction : undefined}
                 onSort={() => toggle("filedOn")}
@@ -346,12 +365,12 @@ function DebtTable({
           </Table.Head>
           <Table.Body>
             {visible.length === 0 ? (
-              <Table.Empty colSpan={7}>
+              <Table.Empty colSpan={8}>
                 {/* With no search, an empty table means every instrument is
                     closed and hidden; the line below offers them. */}
                 {query.trim()
                   ? "No debt instruments match your search."
-                : "No open debt instruments."}
+                  : "No open debt instruments."}
               </Table.Empty>
             ) : (
               visible.map((instrument, i) => {
@@ -390,6 +409,7 @@ function DebtTable({
                         </span>
                       }
                     />
+                    <StartDateCell instrument={instrument} />
                     <EndDateCell instrument={instrument} />
                     <PartyCell
                       instrument={instrument}

@@ -297,7 +297,7 @@ export function SearchResult({
         </div>
       </div>
       {tickers && tickers.length > 0 && (
-        // Nudged down to the cap line of the name beside it. At 13px/1.4 in
+        // Nudged down to the cap line of the name beside it. At 14px/1.4 in
         // DM Sans the caps start about 4px below the top of the line box.
         // Aligned to the box, the chip looks like it floats above the name.
         <div className={cn("justify-self-end leading-none mt-1")}>

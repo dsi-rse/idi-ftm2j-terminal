@@ -5,7 +5,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { Providers } from "./providers";
 
-// The optical-size axis gives 12px and 13px text the letterforms drawn for
+// The optical-size axis gives 13px and 14px text the letterforms drawn for
 // small sizes.
 const dmSans = DM_Sans({
   variable: "--font-dm-sans",

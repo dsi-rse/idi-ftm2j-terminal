@@ -267,8 +267,10 @@ function ResizeHandle({
       }}
       className={cn(
         // `touch-none`: without it a finger drag reads as a pan, and the
-        // browser cancels the pointer a few pixels in.
-        "absolute inset-y-0 right-0 z-10 hidden w-1.5 -mr-0.5 cursor-col-resize touch-none md:block",
+        // browser cancels the pointer a few pixels in. `z-20` keeps the strip
+        // above the pinned search block (`z-10`), which reaches the rail's
+        // edge wherever the scrollbar takes no room (overlay scrollbars).
+        "absolute inset-y-0 right-0 z-20 hidden w-1.5 -mr-0.5 cursor-col-resize touch-none md:block",
         "hover:bg-primary/40 focus-visible:bg-primary/60 focus-visible:outline-none transition-colors",
       )}
     />
@@ -431,7 +433,7 @@ export function CompanySearchDrawer({ activePage }: CompanySearchDrawerProps) {
               }
             />
             <Popover.Content title="Using company search">
-              <p className={cn("text-value")}>
+              <p>
                 Search by company name, subsidiary name, PermID, or ticker.
                 Select a result to open its profile.
               </p>
