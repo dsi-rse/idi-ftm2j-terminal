@@ -37,14 +37,26 @@ const SIGNIFICANT_SUBSIDIARY_URL =
 const RULE_LINK_CLASS = "underline hover:text-foreground";
 
 /**
- * The info body. The second half says why a list can be short: the rule asks
- * for all subsidiaries but lets a company omit those that, considered in the
- * aggregate as a single subsidiary, would not be significant under Reg S-X
- * Rule 1-02(w), and many large filers keep only a handful. The omission is
- * judged on the omitted group as a whole, not each subsidiary alone, which is
- * what "in aggregate" carries. "Investment" stands in for 1-02(w)'s investment
- * test; the link has the exact tests. Form 20-F's Exhibit 8 carries the same
- * omission, so one passage covers both.
+ * The info body. Everything after the first sentence says why a list can be
+ * short or incomplete, covering both omissions Item 601(b)(21)(ii) allows.
+ *
+ * First, a company may omit subsidiaries that, considered in the aggregate as a
+ * single subsidiary, would not be significant under Reg S-X Rule 1-02(w), and
+ * many large filers keep only a handful. The test is on the omitted group as a
+ * whole, not each subsidiary alone: with 100 equal subsidiaries none is
+ * significant, yet at least 90 must be named. So the copy states the limit on
+ * the group ("taken together ... no more than 10%") rather than defining
+ * significance per subsidiary, which read as "only subsidiaries over 10% are
+ * listed". Not significant means at or under 10% on every test; assets and
+ * income are named, and 1-02(w)'s investment test is left to the link.
+ *
+ * Second, wholly owned subsidiaries in one line of business (chain stores,
+ * small loan companies) may be given as a count under their immediate parent,
+ * with no size limit, e.g. Icahn's '(287 "Pep Boys" stores omitted)'. The 10-K
+ * rule bars this for banks, insurers and other federally regulated
+ * subsidiaries; that carve-out is too fine for a tooltip.
+ *
+ * Form 20-F's Exhibit 8 allows both omissions, so one passage covers both forms.
  */
 const INFO_COPY = (
   <>
@@ -58,8 +70,8 @@ const INFO_COPY = (
     >
       The SEC requires
     </a>{" "}
-    a company to list all of its subsidiaries, but it may omit smaller ones that
-    in aggregate would not count as a{" "}
+    a company to list all of its subsidiaries, but it may leave out smaller ones
+    as long as, taken together, they would not count as a{" "}
     <a
       href={SIGNIFICANT_SUBSIDIARY_URL}
       target="_blank"
@@ -68,8 +80,9 @@ const INFO_COPY = (
     >
       significant subsidiary
     </a>
-    . A subsidiary is significant if it makes up more than 10% of the
-    company&apos;s assets, income, or investment.
+    : no more than 10% of the company&apos;s assets, and no more than 10% of its
+    income. It may also list many wholly owned subsidiaries in the same line of
+    business, such as individual stores, as a count instead of by name.
   </>
 );
 
