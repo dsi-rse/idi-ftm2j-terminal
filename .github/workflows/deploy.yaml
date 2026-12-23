@@ -245,9 +245,14 @@ jobs:
             echo "::error::Could not check whether snapshots/$id exists in $BUCKET."
             exit 1
           fi
+          # Files the page links get Content-Disposition: attachment, so a click
+          # saves them. A browser shows text/markdown inline otherwise, and the
+          # links are cross-origin, so an <a download> attribute can't force it.
+          # manifest.json is read by scripts, not downloaded, so it stays inline.
           upload() {
             aws s3 cp "$1" "s3://$BUCKET/$1" --endpoint-url "$R2_ENDPOINT" --only-show-errors \
-              --cache-control "public, max-age=31536000, immutable" --content-type "$2"
+              --cache-control "public, max-age=31536000, immutable" --content-type "$2" \
+              ${3:+--content-disposition "$3"}
           }
           for file in "snapshots/$id"/*; do
             case "$file" in
@@ -258,7 +263,7 @@ jobs:
               *.md) type="text/markdown; charset=utf-8" ;;
               *) echo "::error::Unexpected file in the snapshot: $file"; exit 1 ;;
             esac
-            upload "$file" "$type"
+            upload "$file" "$type" "attachment; filename=\"$(basename "$file")\""
           done
           upload "snapshots/$id/manifest.json" "application/json"
           echo "Published snapshots/$id."

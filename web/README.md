@@ -57,7 +57,9 @@ snapshots/<id>/dictionary.md
 
 `<id>` is `YYYY-MM-DD-<hash8>`, where the hash covers the table contents, the
 column descriptions, the license and source terms, and the schema version. Files under `snapshots/<id>/` are written
-once and served as `immutable`; a prefix is never overwritten.
+once and served as `immutable`; a prefix is never overwritten. Every file but
+`manifest.json` is uploaded with `Content-Disposition: attachment`, so clicking
+a link saves it rather than opening it in the browser.
 
 ### How CI publishes
 
