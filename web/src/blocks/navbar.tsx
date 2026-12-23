@@ -103,7 +103,7 @@ type NavbarLinkProps = {
   iconOnly?: boolean;
   /**
    * The page this link opens moves focus itself (the search link focuses the
-   * landing's search bar), so the mobile menu leaves focus alone on close.
+   * companies search rail), so the mobile menu leaves focus alone on close.
    */
   handsOffFocus?: boolean;
 };
@@ -221,7 +221,7 @@ function NavbarList({ children }: PropsWithChildren) {
         <Dialog.Popup
           id="mobile-nav-menu"
           // A link whose page takes focus -- the search link focuses the
-          // landing's search bar -- keeps the menu from pulling focus back to
+          // companies search rail -- keeps the menu from pulling focus back to
           // its trigger as it closes. Every other close returns it there.
           finalFocus={() => !focusHandedOff()}
           className={cn(
@@ -289,7 +289,7 @@ function NavbarLink({
   const pathname = usePathname();
   // Match the section, not just the exact page, so /companies/<id> still marks
   // Companies as current. "/" would prefix-match everything, so it is exact.
-  // An href with a query (the search link's "/?focus=search") never matches a
+  // An href with a query (the search link's "/companies?focus=search") never matches a
   // pathname, so it is never marked current.
   const isCurrent =
     href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);

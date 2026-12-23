@@ -68,9 +68,9 @@ type SearchBarProps = {
   ref?: Ref<SearchBarHandle>;
   /**
    * Adds a last row, "See all N results", when the query matches more than
-   * the popup shows. Called with the query and the top result's PermID.
+   * the popup shows. Called with the query.
    */
-  onSeeAll?: (query: string, topPermId: string) => void;
+  onSeeAll?: (query: string) => void;
 };
 
 /** The popup's "See all" row, kept in the item list so arrow keys reach it. */
@@ -146,7 +146,7 @@ export function SearchBar({ placeholder, ref, onSeeAll }: SearchBarProps) {
     results.length > 0;
   const rows: PopupRow[] = showSeeAll ? [...results, SEE_ALL] : results;
   const seeAll = () => {
-    if (onSeeAll && results[0]) onSeeAll(matchedQuery, results[0].company.permId);
+    onSeeAll?.(matchedQuery);
   };
 
   const resolvedPlaceholder =
