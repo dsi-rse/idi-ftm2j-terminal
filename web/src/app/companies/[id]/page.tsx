@@ -1,6 +1,10 @@
 import { Metadata } from "next";
 
 import { CompanyDebtSection } from "@/domains/companies/blocks/company-debt-section";
+import {
+  CompanyDownloadButton,
+  type ExpectedRows,
+} from "@/domains/companies/blocks/company-download-button";
 import { CompanyHeader } from "@/domains/companies/blocks/company-header";
 import { CompanyIdentifiersSection } from "@/domains/companies/blocks/company-identifiers-section";
 import { CompanyOverviewSection } from "@/domains/companies/blocks/company-overview-section";
@@ -17,6 +21,7 @@ import {
   findCompany,
   selectedIndex,
 } from "@/domains/companies/dataset";
+import { EXPORT_TABLES } from "@/domains/companies/export/tables";
 import { StandardPageLayout, TerminalShell } from "@/layouts";
 import { foldDiacritics } from "@/lib/fold-diacritics";
 import type { Company } from "@/types/domain";
@@ -154,6 +159,22 @@ function PagefindIndex({ company }: { company: Company }) {
   );
 }
 
+/**
+ * Each download table's row count, from the full record as the build read it.
+ *
+ * The download button zips the `company` the browser received, so the zip is
+ * only complete while the page ships the whole record, as it does today. These
+ * counts travel separately, as a small prop, and the button refuses to
+ * download when the browser's record holds fewer rows. Trimming the payload
+ * (say, to the first page of shareholders) must keep computing these from the
+ * untrimmed record, or that guard checks nothing.
+ */
+function expectedRows(company: Company): ExpectedRows {
+  return Object.fromEntries(
+    EXPORT_TABLES.map((table) => [table.name, table.rowCount(company)]),
+  ) as ExpectedRows;
+}
+
 const CompanyPage = async ({ params }: CompanyPageParams) => {
   const { id } = await params;
   const company = findCompany(id);
@@ -189,7 +210,15 @@ const CompanyPage = async ({ params }: CompanyPageParams) => {
             the title's cap height from the nav bar's bottom rule. */}
         <main className="flex-1 min-w-0 flex flex-col gap-4 px-4 pt-6 pb-4 md:pl-8 md:pr-4">
           <CompanyHeader company={company} />
-          <CompanyTabs companyName={company.name} />
+          <CompanyTabs
+            companyName={company.name}
+            actions={
+              <CompanyDownloadButton
+                company={company}
+                expectedRows={expectedRows(company)}
+              />
+            }
+          />
           <div className="flex flex-col gap-4">
             <CompanyOverviewSection company={company} />
             <CompanySubsidiariesSection company={company} />

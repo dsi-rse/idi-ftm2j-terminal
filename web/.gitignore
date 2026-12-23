@@ -23,6 +23,9 @@
 # pagefind (generated at build time)
 /public/pagefind
 
+# bulk download snapshot (written by `pnpm run export`)
+/.downloads/
+
 # misc
 .DS_Store
 *.pem
