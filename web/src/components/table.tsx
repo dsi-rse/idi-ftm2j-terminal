@@ -114,12 +114,19 @@ type TableHeaderCellProps = ThHTMLAttributes<HTMLTableCellElement> & {
   sortable?: boolean;
   sortDirection?: SortDirection;
   onSort?: () => void;
+  /**
+   * Keeps a sortable column's control in place but inactive, greyed out, with
+   * this text as its hover tooltip saying why (e.g. while the rows are still
+   * loading). The button stays focusable, through `aria-disabled` rather than
+   * `disabled`, so keyboard and screen-reader users can reach the reason too.
+   */
+  sortDisabledReason?: string;
 };
 
 /**
  * A `<th>` cell with uppercase muted styling. Set `sortable` and provide
  * `onSort` + `sortDirection` for interactive sorting; a caret indicator
- * appears alongside the label.
+ * appears alongside the label. `sortDisabledReason` greys the control out.
  */
 function TableHeaderCell({
   className,
@@ -127,9 +134,11 @@ function TableHeaderCell({
   sortable = false,
   sortDirection = null,
   onSort,
+  sortDisabledReason,
   children,
   ...props
 }: TableHeaderCellProps) {
+  const sortDisabled = sortDisabledReason !== undefined;
   const alignmentClass =
     align === "right"
       ? "text-right"
@@ -159,11 +168,16 @@ function TableHeaderCell({
       {sortable ? (
         <button
           type="button"
-          onClick={onSort}
+          onClick={sortDisabled ? undefined : onSort}
+          aria-disabled={sortDisabled || undefined}
+          title={sortDisabledReason}
           className={cn(
             // A button does not inherit text-transform, so restate it.
             "inline-flex items-center gap-1 uppercase",
-            "cursor-pointer hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary rounded-control",
+            "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary rounded-control",
+            sortDisabled
+              ? "cursor-not-allowed opacity-50"
+              : "cursor-pointer hover:text-foreground",
             align === "right" && "ml-auto",
           )}
         >

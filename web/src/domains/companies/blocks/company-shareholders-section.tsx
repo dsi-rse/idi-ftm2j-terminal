@@ -146,6 +146,9 @@ const ShareholderRow = memo(function ShareholderRow({
   );
 });
 
+/** The sort headers' hover text until the full list has loaded. */
+const SORT_WAITING = "Available once all holdings are loaded…";
+
 /**
  * Search and sort state for one table, over whatever list is loaded.
  *
@@ -177,37 +180,46 @@ function useShareholderTable({ status, holdings }: CompanyHoldings) {
         ? { key, direction: prev.direction === "desc" ? "asc" : "desc" }
         : { key, direction: NUMERIC_KEYS.has(key) ? "desc" : "asc" },
     );
-  const sortProps = (key: SortKey) =>
-    ready
-      ? {
-          sortable: true,
-          sortDirection: sort.key === key ? sort.direction : null,
-          onSort: () => toggleSort(key),
-        }
-      : {};
+  // Until then the headers stay in place, greyed out: the preview is already
+  // in the default order, so the Value caret is accurate while it loads.
+  const sortProps = (key: SortKey) => ({
+    sortable: true,
+    sortDirection: sort.key === key ? sort.direction : null,
+    onSort: () => toggleSort(key),
+    sortDisabledReason: ready ? undefined : SORT_WAITING,
+  });
 
   return { ready, query, setQuery, deferredQuery, sort, sorted, sortProps };
 }
 
+/**
+ * The search box. While the full list loads it is disabled and its
+ * placeholder carries the same loading note as the inline table's footer.
+ */
 function ShareholdersSearch({
   value,
   onValueChange,
-  ready,
+  status,
+  total,
 }: {
   value: string;
   onValueChange: (value: string) => void;
-  ready: boolean;
+  status: CompanyHoldings["status"];
+  /** Every holding, loaded or not: what the loading note counts. */
+  total: number;
 }) {
   return (
     <SearchInput
       value={value}
       onValueChange={onValueChange}
       placeholder={
-        ready
+        status === "ready"
           ? "Search holders by name, type, or country…"
-          : "Search is available once every holding has loaded…"
+          : status === "loading"
+            ? `Loading ${total.toLocaleString("en-US")} holdings…`
+            : "Search is available once every holding has loaded…"
       }
-      disabled={!ready}
+      disabled={status !== "ready"}
     />
   );
 }
@@ -329,7 +341,8 @@ function InlineShareholdersTable({
             table.setQuery(next);
             setPage(1);
           }}
-          ready={ready}
+          status={loaded.status}
+          total={total}
         />
       </Table.Toolbar>
       {/* The fixed columns add up to 672px, so the minimum (896px) is what
@@ -427,7 +440,8 @@ function ExpandedShareholdersTable({
         <ShareholdersSearch
           value={table.query}
           onValueChange={table.setQuery}
-          ready={table.ready}
+          status={loaded.status}
+          total={total}
         />
       </Table.Toolbar>
       <div ref={scroller} className={cn("min-h-0 flex-1 overflow-auto")}>
