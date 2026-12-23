@@ -304,18 +304,36 @@ export function CompanySearchDrawer({ activePage }: CompanySearchDrawerProps) {
   const setInspectorWidth = useCompaniesStore((s) => s.setInspectorWidth);
   const hydrated = useStoreHydrated();
 
-  // Another surface handed its query over (the landing popup's "See all"):
-  // put the cursor in the search box so the reader can keep refining.
+  // Another surface asked for the search box (the landing popup's "See all",
+  // the navbar's search link): open the rail -- the sheet on a phone -- and
+  // put the cursor in it so the reader can keep typing. The effect runs again
+  // once the rail is open, and focuses then.
   const railFocusRequested = useCompaniesStore((s) => s.railFocusRequested);
   const setRailFocusRequested = useCompaniesStore(
     (s) => s.setRailFocusRequested,
   );
   const searchInputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    if (!railFocusRequested || !isInspectorOpen) return;
+    if (!railFocusRequested) return;
+    const phone = !window.matchMedia("(min-width: 48rem)").matches;
+    if (phone && !isMobileInspectorOpen) {
+      setMobileInspectorOpen(true);
+      return;
+    }
+    if (!phone && !isInspectorOpen) {
+      setInspectorOpen(true);
+      return;
+    }
     searchInputRef.current?.focus();
     setRailFocusRequested(false);
-  }, [railFocusRequested, isInspectorOpen, setRailFocusRequested]);
+  }, [
+    railFocusRequested,
+    isInspectorOpen,
+    isMobileInspectorOpen,
+    setInspectorOpen,
+    setMobileInspectorOpen,
+    setRailFocusRequested,
+  ]);
 
   // The width follows the pointer locally during a drag and is written to the
   // store -- and through it to IndexedDB -- once on release, not per move.
@@ -373,9 +391,10 @@ export function CompanySearchDrawer({ activePage }: CompanySearchDrawerProps) {
   }, [activeCompanyId, activePage, setPage]);
 
   // Choosing a company is the end of a phone search: the sheet covers the
-  // page, so it closes to show the profile it just opened.
+  // page, so it closes to show the profile it just opened. On /companies no
+  // company is open, and the sheet is what the reader came for.
   useEffect(() => {
-    setMobileInspectorOpen(false);
+    if (activeCompanyId) setMobileInspectorOpen(false);
   }, [activeCompanyId, setMobileInspectorOpen]);
 
   const allData = useAllCompaniesSearch();
