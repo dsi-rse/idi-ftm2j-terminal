@@ -9,6 +9,7 @@ import { Article, StatisticGrid } from "@/blocks";
 import { HeroGlobe } from "@/components/hero-globe";
 import { SearchBar, type SearchBarHandle } from "@/components/search";
 import type { CorpusStats } from "@/domains/companies/dataset";
+import { useCompaniesStore } from "@/domains/companies/stores/companies";
 import { formatCountShort } from "@/lib/format-count";
 import { SEARCH_FOCUS_PARAM, SEARCH_FOCUS_VALUE } from "@/lib/search-focus";
 import { cn } from "@/lib/utils";
@@ -56,9 +57,30 @@ function FocusSearchOnRequest({ onRequest }: { onRequest: () => void }) {
   return null;
 }
 
+/**
+ * The popup's "See all": open the top result with the search rail showing the
+ * whole ranked list for the query, cursor in the rail's search box, so the
+ * reader lands on the best guess and can browse the rest beside it.
+ */
+function useSeeAllInRail() {
+  const router = useRouter();
+  return useCallback(
+    (query: string, topPermId: string) => {
+      const store = useCompaniesStore.getState();
+      store.setSearchQuery(query);
+      store.setActiveTab("all");
+      store.setInspectorOpen(true);
+      store.setRailFocusRequested(true);
+      router.push(`/companies/${topPermId}`);
+    },
+    [router],
+  );
+}
+
 function Header({ stats }: LandingProps) {
   const searchBar = useRef<SearchBarHandle>(null);
   const focusSearch = useCallback(() => searchBar.current?.focus(), []);
+  const seeAll = useSeeAllInRail();
   const tiles = [
     countTile(stats?.companies, "companies tracked"),
     countTile(stats?.subsidiaries, "subsidiaries disclosed"),
@@ -105,6 +127,7 @@ function Header({ stats }: LandingProps) {
       </Suspense>
       <SearchBar
         ref={searchBar}
+        onSeeAll={seeAll}
         placeholder={{
           // The magnifying-glass icon carries "search", so the short variant
           // spends its width on the fields instead: "Search by name,

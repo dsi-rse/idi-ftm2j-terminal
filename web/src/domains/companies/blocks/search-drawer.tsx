@@ -302,6 +302,19 @@ export function CompanySearchDrawer({ activePage }: CompanySearchDrawerProps) {
   const setInspectorWidth = useCompaniesStore((s) => s.setInspectorWidth);
   const hydrated = useStoreHydrated();
 
+  // Another surface handed its query over (the landing popup's "See all"):
+  // put the cursor in the search box so the reader can keep refining.
+  const railFocusRequested = useCompaniesStore((s) => s.railFocusRequested);
+  const setRailFocusRequested = useCompaniesStore(
+    (s) => s.setRailFocusRequested,
+  );
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!railFocusRequested || !isInspectorOpen) return;
+    searchInputRef.current?.focus();
+    setRailFocusRequested(false);
+  }, [railFocusRequested, isInspectorOpen, setRailFocusRequested]);
+
   // The width follows the pointer locally during a drag and is written to the
   // store -- and through it to IndexedDB -- once on release, not per move.
   const [draftWidth, setDraftWidth] = useState<number | null>(null);
@@ -478,6 +491,7 @@ export function CompanySearchDrawer({ activePage }: CompanySearchDrawerProps) {
           <div className={cn("sticky top-0 z-10 -mx-4 bg-muted-foreground")}>
             <div className={cn("p-3")}>
               <SearchInput
+                inputRef={searchInputRef}
                 value={searchQuery}
                 onValueChange={setSearchQuery}
                 placeholder={
