@@ -2,6 +2,7 @@
 
 import { Autocomplete } from "@base-ui/react/autocomplete";
 import { CircleX, Search } from "lucide-react";
+import type { Ref } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -12,6 +13,8 @@ type SearchInputProps = {
   className?: string;
   /** Greys the field out and ignores input, e.g. while the data loads. */
   disabled?: boolean;
+  /** The input element, for a caller that needs to move focus into it. */
+  inputRef?: Ref<HTMLInputElement>;
 };
 
 /**
@@ -25,6 +28,7 @@ export function SearchInput({
   placeholder,
   className,
   disabled = false,
+  inputRef,
 }: SearchInputProps) {
   return (
     <Autocomplete.Root
@@ -43,6 +47,7 @@ export function SearchInput({
             16px below `md` avoids the zoom; the desktop size is unchanged.
             The site search and the pager's page field carry the same. */}
         <Autocomplete.Input
+          ref={inputRef}
           placeholder={placeholder}
           disabled={disabled}
           className="disabled:cursor-not-allowed disabled:opacity-60 bg-muted-foreground type-value max-md:text-base w-full pl-8 pr-8 py-2 placeholder:text-muted border border-muted/25 rounded-control outline-none focus:ring-0.5 focus:ring-primary focus:border-primary"

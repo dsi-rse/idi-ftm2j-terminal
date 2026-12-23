@@ -66,9 +66,19 @@ export type SearchBarHandle = {
 type SearchBarProps = {
   placeholder: ResponsivePlaceholder;
   ref?: Ref<SearchBarHandle>;
+  /**
+   * Adds a last row, "See all N results", when the query matches more than
+   * the popup shows. Called with the query and the top result's PermID.
+   */
+  onSeeAll?: (query: string, topPermId: string) => void;
 };
 
-export function SearchBar({ placeholder, ref }: SearchBarProps) {
+/** The popup's "See all" row, kept in the item list so arrow keys reach it. */
+const SEE_ALL = { seeAll: true } as const;
+type PopupRow = CompanyHit | typeof SEE_ALL;
+const isSeeAll = (row: PopupRow): row is typeof SEE_ALL => "seeAll" in row;
+
+export function SearchBar({ placeholder, ref, onSeeAll }: SearchBarProps) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   useImperativeHandle(ref, () => ({ focus: () => inputRef.current?.focus() }), []);
@@ -78,6 +88,7 @@ export function SearchBar({ placeholder, ref }: SearchBarProps) {
   const {
     results,
     resultsQuery,
+    totalCount,
     handleSearch,
     preload,
     prefetch,
@@ -128,6 +139,16 @@ export function SearchBar({ placeholder, ref }: SearchBarProps) {
     );
   }, [results, matchedQuery]);
 
+  const showSeeAll =
+    onSeeAll !== undefined &&
+    matchedQuery !== "" &&
+    totalCount > results.length &&
+    results.length > 0;
+  const rows: PopupRow[] = showSeeAll ? [...results, SEE_ALL] : results;
+  const seeAll = () => {
+    if (onSeeAll && results[0]) onSeeAll(matchedQuery, results[0].company.permId);
+  };
+
   const resolvedPlaceholder =
     typeof placeholder === "string"
       ? placeholder
@@ -137,14 +158,16 @@ export function SearchBar({ placeholder, ref }: SearchBarProps) {
 
   return (
     <Autocomplete.Root
-      items={results}
+      items={rows}
       mode="none"
       value={query}
       onValueChange={(next) => {
         setQuery(next);
         preload(next);
       }}
-      itemToStringValue={(hit: CompanyHit) => hit.company.name}
+      itemToStringValue={(row: PopupRow) =>
+        isSeeAll(row) ? matchedQuery : row.company.name
+      }
     >
       <div className="flex w-full items-stretch gap-2">
         <div className="relative min-w-0 flex-1">
@@ -186,7 +209,26 @@ export function SearchBar({ placeholder, ref }: SearchBarProps) {
         >
           <Autocomplete.Popup className="bg-background border border-muted/25 rounded-card shadow-md overflow-hidden">
             <Autocomplete.List className="max-h-64 overflow-y-auto">
-              {(hit: CompanyHit) => {
+              {(row: PopupRow) => {
+                if (isSeeAll(row)) {
+                  return (
+                    <Autocomplete.Item
+                      key="see-all"
+                      value={row}
+                      onClick={seeAll}
+                      className={cn(
+                        "px-3 py-2 flex items-center justify-between gap-3 border-t border-muted/25",
+                        "type-caption text-primary cursor-pointer data-[highlighted]:bg-overlay",
+                      )}
+                    >
+                      <span className="truncate">
+                        See all {totalCount.toLocaleString("en-US")} results
+                      </span>
+                      <ArrowRight aria-hidden className="size-3.5 shrink-0" />
+                    </Autocomplete.Item>
+                  );
+                }
+                const hit = row;
                 const { company } = hit;
                 // Precomputed once per result set in `derivedByPermId`. One
                 // second line is deliberate: the popup shows three results in a
@@ -302,9 +344,6 @@ export function SearchBar({ placeholder, ref }: SearchBarProps) {
                 </div>
               )}
             </Autocomplete.Empty>
-            {/* No "view all" footer: there is no browse page. The popup shows
-                the top hits, and the search rail on every company page is the
-                exhaustive, paginated surface. */}
           </Autocomplete.Popup>
         </Autocomplete.Positioner>
       </Autocomplete.Portal>
