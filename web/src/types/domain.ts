@@ -658,3 +658,17 @@ export type Company = CitedEntity & {
   historicSecurities: (HistoricPublicEquitySecurity | HistoricDebtSecurity)[];
   historicProjectAffiliations: HistoricProjectAffiliation[];
 };
+
+/**
+ * The company record as client components receive it: everything but the
+ * holdings. A large company's holdings are nearly all of its record, and any
+ * client component handed the full record serializes them into the page, so
+ * the page passes this instead, with a summary and preview of the holdings
+ * alongside (see `domains/companies/shareholder-preview.ts`).
+ *
+ * `currentShareholders?: never` makes passing a full {@link Company} where a
+ * `PageCompany` is expected a type error, which a plain `Omit` would allow.
+ */
+export type PageCompany = Omit<Company, "currentShareholders"> & {
+  currentShareholders?: never;
+};

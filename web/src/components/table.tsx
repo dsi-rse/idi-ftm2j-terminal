@@ -13,12 +13,19 @@ import { cn } from "@/lib/utils";
 
 type SortDirection = "asc" | "desc" | null;
 
-type TableRootProps = HTMLAttributes<HTMLTableElement>;
+type TableRootProps = HTMLAttributes<HTMLTableElement> & {
+  /**
+   * Classes for the sideways-scrolling box around the table. A caller that
+   * scrolls the table in a box of its own turns that overflow off here
+   * (`overflow-x-visible`), so a sticky header can pin to the caller's box.
+   */
+  containerClassName?: string;
+};
 
 /**
  * The root of the {@link Table} compound component. Renders a plain `<table>`
- * with full-width layout and small-body typography. Callers wrap it in a
- * scrolling container as needed.
+ * with full-width layout and small-body typography, inside a box that scrolls
+ * sideways when the table is wider than its column.
  *
  * Fixed layout: column widths come from the header cells, not from whatever
  * rows are on the current page, so sorting or paging never reflows the
@@ -28,9 +35,14 @@ type TableRootProps = HTMLAttributes<HTMLTableElement>;
  * sideways instead. Figures are tabular (the `type-value` role sets it) so a
  * column of numbers lines up.
  */
-function TableRoot({ className, children, ...props }: TableRootProps) {
+function TableRoot({
+  className,
+  containerClassName,
+  children,
+  ...props
+}: TableRootProps) {
   return (
-    <div className="w-full overflow-x-auto">
+    <div className={cn("w-full overflow-x-auto", containerClassName)}>
       <table
         {...props}
         className={cn(
@@ -61,17 +73,37 @@ function TableToolbar({ className, ...props }: TableToolbarProps) {
 }
 TableToolbar.displayName = "Table.Toolbar";
 
-type TableHeadProps = HTMLAttributes<HTMLTableSectionElement>;
+type TableHeadProps = HTMLAttributes<HTMLTableSectionElement> & {
+  /**
+   * Pin the header to the top of the nearest scrolling box. That box must be
+   * the caller's, not the table's own sideways-scrolling wrapper: pass
+   * `containerClassName="overflow-x-visible"` to {@link TableRoot} and wrap the
+   * table in a box that scrolls.
+   */
+  sticky?: boolean;
+};
 
 /**
  * The `<thead>` for a {@link Table}. Applies muted uppercase styling to
  * every child {@link TableHeaderCell}.
+ *
+ * A sticky header draws its rule as an inset shadow on each cell instead of a
+ * bottom border. In a collapsed-border table the border belongs to the table,
+ * so it would stay put and scroll away from the pinned row.
  */
-function TableHead({ className, ...props }: TableHeadProps) {
+function TableHead({ className, sticky = false, ...props }: TableHeadProps) {
   return (
     <thead
       {...props}
-      className={cn("border-b border-muted/25", className)}
+      className={cn(
+        sticky
+          ? [
+              "sticky top-0 z-10 bg-background",
+              "[&_th]:inset-shadow-[0_-1px_0] [&_th]:inset-shadow-muted/25",
+            ]
+          : "border-b border-muted/25",
+        className,
+      )}
     />
   );
 }
@@ -82,12 +114,19 @@ type TableHeaderCellProps = ThHTMLAttributes<HTMLTableCellElement> & {
   sortable?: boolean;
   sortDirection?: SortDirection;
   onSort?: () => void;
+  /**
+   * Keeps a sortable column's control in place but inactive, greyed out, with
+   * this text as its hover tooltip saying why (e.g. while the rows are still
+   * loading). The button stays focusable, through `aria-disabled` rather than
+   * `disabled`, so keyboard and screen-reader users can reach the reason too.
+   */
+  sortDisabledReason?: string;
 };
 
 /**
  * A `<th>` cell with uppercase muted styling. Set `sortable` and provide
  * `onSort` + `sortDirection` for interactive sorting; a caret indicator
- * appears alongside the label.
+ * appears alongside the label. `sortDisabledReason` greys the control out.
  */
 function TableHeaderCell({
   className,
@@ -95,9 +134,11 @@ function TableHeaderCell({
   sortable = false,
   sortDirection = null,
   onSort,
+  sortDisabledReason,
   children,
   ...props
 }: TableHeaderCellProps) {
+  const sortDisabled = sortDisabledReason !== undefined;
   const alignmentClass =
     align === "right"
       ? "text-right"
@@ -127,11 +168,16 @@ function TableHeaderCell({
       {sortable ? (
         <button
           type="button"
-          onClick={onSort}
+          onClick={sortDisabled ? undefined : onSort}
+          aria-disabled={sortDisabled || undefined}
+          title={sortDisabledReason}
           className={cn(
             // A button does not inherit text-transform, so restate it.
             "inline-flex items-center gap-1 uppercase",
-            "cursor-pointer hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary rounded-control",
+            "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary rounded-control",
+            sortDisabled
+              ? "cursor-not-allowed opacity-50"
+              : "cursor-pointer hover:text-foreground",
             align === "right" && "ml-auto",
           )}
         >

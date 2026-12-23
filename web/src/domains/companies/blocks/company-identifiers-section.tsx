@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import { SectionCard } from "@/blocks/section-card";
 import { cn } from "@/lib/utils";
-import type { Company } from "@/types/domain";
+import type { PageCompany } from "@/types/domain";
 
 import { NOT_AVAILABLE } from "../not-available";
 
@@ -35,7 +35,7 @@ function Identifier({
  * absence is the norm (most issuers' securities are unresolved) and the pair
  * is simply omitted.
  */
-function IdentifiersRow({ company }: { company: Company }) {
+function IdentifiersRow({ company }: { company: PageCompany }) {
   const permIdUrl =
     company.sources[0]?.url ?? `https://permid.org/1-${company.permId}`;
   const several = company.registrants.length > 1;
@@ -102,7 +102,7 @@ function IdentifiersRow({ company }: { company: Company }) {
  * No tab in the section bar: four tabs already fill a phone's width, and a
  * fifth would overflow it.
  */
-export function CompanyIdentifiersSection({ company }: { company: Company }) {
+export function CompanyIdentifiersSection({ company }: { company: PageCompany }) {
   return (
     <SectionCard id="identifiers" title="Identifiers" expandable={false}>
       <IdentifiersRow company={company} />

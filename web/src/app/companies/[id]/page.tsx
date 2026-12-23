@@ -22,9 +22,13 @@ import {
   selectedIndex,
 } from "@/domains/companies/dataset";
 import { EXPORT_TABLES } from "@/domains/companies/export/tables";
+import {
+  shareholderPreview,
+  shareholderSummary,
+} from "@/domains/companies/shareholder-preview";
 import { StandardPageLayout, TerminalShell } from "@/layouts";
 import { foldDiacritics } from "@/lib/fold-diacritics";
-import type { Company } from "@/types/domain";
+import type { Company, PageCompany } from "@/types/domain";
 
 export const dynamic = "force-static";
 export const dynamicParams = false;
@@ -162,17 +166,29 @@ function PagefindIndex({ company }: { company: Company }) {
 /**
  * Each download table's row count, from the full record as the build read it.
  *
- * The download button zips the `company` the browser received, so the zip is
- * only complete while the page ships the whole record, as it does today. These
- * counts travel separately, as a small prop, and the button refuses to
- * download when the browser's record holds fewer rows. Trimming the payload
- * (say, to the first page of shareholders) must keep computing these from the
- * untrimmed record, or that guard checks nothing.
+ * The page doesn't ship every holding (see `pageCompany`), so the download
+ * button zips the record it receives plus the holdings it loads in the
+ * browser. These counts travel separately, as a small prop, and the button
+ * refuses to download when what the browser assembled holds fewer rows. They
+ * must keep coming from the untrimmed record, or that guard checks nothing.
  */
 function expectedRows(company: Company): ExpectedRows {
   return Object.fromEntries(
     EXPORT_TABLES.map((table) => [table.name, table.rowCount(company)]),
   ) as ExpectedRows;
+}
+
+/**
+ * The record as client components receive it: everything but the holdings,
+ * which are nearly all of a large company's record and would otherwise be
+ * serialized into the page by every client component handed it. The
+ * Shareholders section gets a summary and preview instead.
+ */
+function pageCompany(company: Company): PageCompany {
+  // Destructured only to leave it out of `rest`.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { currentShareholders, ...rest } = company;
+  return rest;
 }
 
 const CompanyPage = async ({ params }: CompanyPageParams) => {
@@ -187,6 +203,11 @@ const CompanyPage = async ({ params }: CompanyPageParams) => {
       </StandardPageLayout>
     );
   }
+
+  const record = pageCompany(company);
+  const holdings = company.currentShareholders;
+  const summary = shareholderSummary(holdings);
+  const preview = shareholderPreview(holdings);
 
   return (
     <TerminalShell
@@ -209,22 +230,31 @@ const CompanyPage = async ({ params }: CompanyPageParams) => {
             from the footer rule as it does from the card above it. pt-6 clears
             the title's cap height from the nav bar's bottom rule. */}
         <main className="flex-1 min-w-0 flex flex-col gap-4 px-4 pt-6 pb-4 md:pl-8 md:pr-4">
-          <CompanyHeader company={company} />
+          <CompanyHeader company={record} />
           <CompanyTabs
             companyName={company.name}
             actions={
               <CompanyDownloadButton
-                company={company}
+                company={record}
+                summary={summary}
+                preview={preview}
                 expectedRows={expectedRows(company)}
               />
             }
           />
           <div className="flex flex-col gap-4">
-            <CompanyOverviewSection company={company} />
-            <CompanySubsidiariesSection company={company} />
-            <CompanyShareholdersSection company={company} />
-            <CompanyDebtSection company={company} />
-            <CompanyIdentifiersSection company={company} />
+            <CompanyOverviewSection
+              company={record}
+              shareholderCount={summary.count}
+            />
+            <CompanySubsidiariesSection company={record} />
+            <CompanyShareholdersSection
+              permId={company.permId}
+              summary={summary}
+              preview={preview}
+            />
+            <CompanyDebtSection company={record} />
+            <CompanyIdentifiersSection company={record} />
           </div>
         </main>
         <PagefindIndex company={company} />

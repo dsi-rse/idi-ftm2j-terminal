@@ -19,14 +19,15 @@ import type {
  * Column names are a public contract once people script against them. A
  * rename, removal or reorder is a breaking change: bump `SCHEMA_VERSION`.
  *
- * **The per-company zip relies on the page shipping the full record.** The
- * download button zips whatever `Company` the browser holds. Today that is the
- * whole record, every shareholder included. If the page payload is ever
- * trimmed (say, to the first page of shareholders), downloads would silently
- * come up short, so the server computes each table's `rowCount` from the full
- * record and passes it to the button as `expectedRows`, and the button refuses
- * to download when the counts differ. Any trim must keep `expectedRows`
- * computed from the untrimmed record, or that guard means nothing.
+ * **The per-company zip is assembled in the browser.** The page ships the
+ * record without its holdings (`PageCompany`) plus a preview, and a large
+ * company's full holdings list loads separately (`useCompanyHoldings`); the
+ * download button waits for it and zips the two together. If that list ever
+ * came up short, downloads would silently be incomplete, so the server
+ * computes each table's `rowCount` from the full record and passes it to the
+ * button as `expectedRows`, and the button refuses to download when the counts
+ * differ. `expectedRows` must keep coming from the untrimmed record, or that
+ * guard means nothing.
  */
 
 /** Bumped on any breaking change to a table's columns. */

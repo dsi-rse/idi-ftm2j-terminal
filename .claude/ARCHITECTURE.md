@@ -20,7 +20,8 @@ Read this before adding a new folder, a new hook, or your first component.
 - **Visualization:** `visx`, `three`, `three-globe`, `motion`
 
 There is no server runtime, no request-time data fetching, no forms library,
-and no test framework yet.
+and no test framework yet. The browser does fetch files the build wrote (see
+"Large per-company lists" below), but those are static files too.
 
 ## Layer map
 
@@ -312,6 +313,27 @@ manually (Base UI forwards refs internally).
   `browsePage` in `dataset.ts`).
 - There is no server runtime. If you need request-time data, the answer is
   probably "generate more static params" or "move it client-side."
+- **Large per-company lists are loaded in the browser, not prerendered.** Every
+  client component a page hands data to serializes that data into the page, so
+  a list of thousands (a large company's holdings, up to 3.5 MB) would make the
+  page itself that heavy. Instead:
+  - The build writes the list as static JSON under `public/`
+    ([write-holdings.ts](../web/scripts/write-holdings.ts) writes
+    `public/holdings/<shard>/<permId>.json`). It is served as a plain static
+    asset, without running the Worker, and must be as deterministic as a page.
+  - The page prerenders a summary and a preview instead: the complete list when
+    it is small (100 holdings or fewer, so most companies never fetch anything),
+    otherwise the top few.
+    [shareholder-preview.ts](../web/src/domains/companies/shareholder-preview.ts)
+    holds that rule, and the page, the build script and the browser all use it.
+  - A domain hook ([use-company-holdings.ts](../web/src/domains/companies/hooks/use-company-holdings.ts))
+    preloads and fetches the file as soon as the page renders, shares one
+    request between its callers, and keeps only a few companies in memory.
+    Controls that need the whole list wait for it.
+  - Client components take `PageCompany`, the record without the list, never
+    `Company`. Its `currentShareholders?: never` makes passing the full record
+    a type error. Server-only code (the page's own helpers, `expectedRows`, the
+    bulk export) keeps reading the full record.
 
 ## Do / Don't
 
@@ -331,7 +353,10 @@ manually (Base UI forwards refs internally).
 - Import from another domain.
 - Introduce `export default` outside the Next-required files.
 - Hardcode hex colors in JSX or Tailwind arbitrary values.
-- Add request-time fetching — the site is static.
+- Add request-time fetching — the site is static. Fetching a file the build
+  wrote under `public/` is fine (see "Large per-company lists").
+- Pass `Company` to a client component — pass `PageCompany`, or it ships every
+  holding in the page.
 - Render a per-build value (a timestamp, a per-build env var) into a page or a
   JS chunk — it re-uploads every page on every deploy.
 - Move a hook to top-level `hooks/` until a second, cross-layer caller exists.

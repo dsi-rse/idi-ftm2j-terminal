@@ -3,13 +3,15 @@
 import { SectionCard } from "@/blocks/section-card";
 import { scrollToSection } from "@/lib/scroll-to-section";
 import { cn } from "@/lib/utils";
-import type { Company } from "@/types/domain";
+import type { PageCompany } from "@/types/domain";
 
 import { NOT_AVAILABLE } from "../not-available";
 import { CompanyFacts } from "./company-facts";
 
 type CompanyOverviewSectionProps = {
-  company: Company;
+  company: PageCompany;
+  /** Holdings, from the shareholder summary: the page doesn't carry them all. */
+  shareholderCount: number;
 };
 
 /**
@@ -34,7 +36,7 @@ type Gateway = {
  * The Subsidiaries stat: subsidiaries, excluding the registrant, the same
  * count the Subsidiaries section's subtitle gives.
  */
-function subsidiariesGateway(company: Company): Gateway {
+function subsidiariesGateway(company: PageCompany): Gateway {
   const relationships = company.currentCorporateRelationships;
   return {
     section: "subsidiaries",
@@ -54,7 +56,7 @@ function subsidiariesGateway(company: Company): Gateway {
  * at all, so any total would both mix currencies and understate. A count is a
  * number the data actually supports.
  */
-function debtGateway(company: Company): Gateway {
+function debtGateway(company: PageCompany): Gateway {
   // Open instruments only. Closed ones ship but the Debt section hides them by
   // default, so this matches what the section first shows, the index
   // `debtCount`, and the landing page's total.
@@ -78,15 +80,14 @@ function debtGateway(company: Company): Gateway {
  * it as "held by institutions" would overstate coverage. A count is honest about
  * what the section is: a floor on who holds the company.
  */
-function shareholdersGateway(company: Company): Gateway {
-  const holdings = company.currentShareholders;
+function shareholdersGateway(count: number): Gateway {
   return {
     section: "holders",
     kicker: "Shareholders",
     // Holdings, not holders: share classes are not collapsed, so one investor
     // can be several rows. Counting them "holders" would overstate the roster.
-    unit: holdings.length === 1 ? "Holding disclosed" : "Holdings disclosed",
-    value: holdings.length.toLocaleString("en-US"),
+    unit: count === 1 ? "Holding disclosed" : "Holdings disclosed",
+    value: count.toLocaleString("en-US"),
   };
 }
 
@@ -158,10 +159,11 @@ function Gateways({ gateways }: { gateways: Gateway[] }) {
  */
 export function CompanyOverviewSection({
   company,
+  shareholderCount,
 }: CompanyOverviewSectionProps) {
   const gateways = [
     subsidiariesGateway(company),
-    shareholdersGateway(company),
+    shareholdersGateway(shareholderCount),
     debtGateway(company),
   ];
 
