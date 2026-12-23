@@ -16,7 +16,9 @@ Read this before adding a new folder, a new hook, or your first component.
 - **Styling:** Tailwind CSS v4, `clsx` + `tailwind-merge` via `cn()`
 - **State:** Zustand (persisted to IndexedDB via `idb-keyval`)
 - **Theming:** `next-themes` (class-based `.dark`)
-- **Search:** `pagefind` (static full-text index)
+- **Search:** a name index the build writes as static JSON
+  ([write-search-index.ts](../web/scripts/write-search-index.ts)), searched in
+  the browser by [company-search.ts](../web/src/lib/company-search.ts)
 - **Visualization:** `visx`, `three`, `three-globe`, `motion`
 
 There is no server runtime, no request-time data fetching, no forms library,
@@ -102,7 +104,7 @@ that most pages share.
 ### [hooks/](../web/src/hooks/)
 
 Only hooks that are genuinely sitewide belong here (currently
-[use-site-search.ts](../web/src/hooks/use-site-search.ts) and
+[use-company-search.ts](../web/src/hooks/use-company-search.ts) and
 [use-build-date.ts](../web/src/hooks/use-build-date.ts)). A hook does not
 graduate to this folder until a second caller from another layer needs it.
 Domain-specific hooks live inside their domain.
@@ -115,8 +117,7 @@ here.
 
 ### [types/](../web/src/types/)
 
-Ambient `.d.ts` files (e.g., [pagefind.d.ts](../web/src/types/pagefind.d.ts))
-and shared TypeScript interfaces used across more than one layer.
+Ambient `.d.ts` files and shared TypeScript interfaces used across more than one layer.
 
 ### [scripts/](../web/scripts/)
 
@@ -283,7 +284,7 @@ manually (Base UI forwards refs internally).
 
 **Naming and exports:**
 
-- Filenames: kebab-case (`search-input.tsx`, `use-site-search.ts`,
+- Filenames: kebab-case (`search-input.tsx`, `use-company-search.ts`,
   `theme-toggle.tsx`).
 - Folders: kebab-case.
 - Exports: named exports only. No `export default`, except where Next requires

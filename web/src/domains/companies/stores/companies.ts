@@ -25,9 +25,9 @@ export type RecentlyViewedEntry = CompanySearchMeta & {
  * persisted.
  *
  * Callers pass search results, which carry more than this type declares —
- * `CompanySearchResultItem` adds the company's full subsidiary list, up to 1,284
- * names. TypeScript permits that (excess-property checks do not apply to a
- * variable passed as an argument) and the extra field would then be written
+ * `CompanySearchResultItem` adds segments and the subsidiary a result matched
+ * through. TypeScript permits that (excess-property checks do not apply to a
+ * variable passed as an argument) and the extra fields would then be written
  * straight to IndexedDB, where nothing ever reads it: the Recent and Saved tabs
  * search only the fields kept here (see `filterStoredCompanies`), never
  * subsidiaries.
@@ -90,12 +90,19 @@ type CompaniesState = {
   isMobileInspectorOpen: boolean;
   /** Width of the rail at `md`+ while open, in px. Persisted. */
   inspectorWidth: number;
+  /**
+   * Set when another surface hands its query to the rail (the landing
+   * popup's "See all"); the rail focuses its search box and clears it. Never
+   * persisted.
+   */
+  railFocusRequested: boolean;
   setSearchQuery: (q: string) => void;
   setActiveTab: (t: CompanyTab) => void;
   setPage: (tab: CompanyTab, page: number) => void;
   setInspectorOpen: (open: boolean) => void;
   setMobileInspectorOpen: (open: boolean) => void;
   setInspectorWidth: (width: number) => void;
+  setRailFocusRequested: (requested: boolean) => void;
 };
 
 export const useCompaniesStore = create<CompaniesState>()(
@@ -148,6 +155,7 @@ export const useCompaniesStore = create<CompaniesState>()(
       isInspectorOpen: true,
       isMobileInspectorOpen: false,
       inspectorWidth: INSPECTOR_WIDTH_DEFAULT,
+      railFocusRequested: false,
       // Every tab filters on the query, so a new one starts each at page 1.
       setSearchQuery: (q) =>
         set({ searchQuery: q, allPage: 1, recentPage: 1, savedPage: 1 }),
@@ -164,6 +172,8 @@ export const useCompaniesStore = create<CompaniesState>()(
       setMobileInspectorOpen: (open) => set({ isMobileInspectorOpen: open }),
       setInspectorWidth: (width) =>
         set({ inspectorWidth: clampInspectorWidth(Math.round(width)) }),
+      setRailFocusRequested: (requested) =>
+        set({ railFocusRequested: requested }),
     }),
     {
       name: "companies-store",

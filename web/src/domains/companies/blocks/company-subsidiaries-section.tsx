@@ -7,7 +7,12 @@ import { SourceCitation } from "@/blocks/source-citation";
 import { TreeBranchIcon } from "@/components/icon";
 import { Pagination } from "@/components/pagination";
 import { SearchInput } from "@/components/search-input";
-import { foldDiacritics } from "@/lib/fold-diacritics";
+import {
+  nameMatcher,
+  type NameReadings,
+  nameReadings,
+} from "@/lib/name-search";
+import { normalizeName } from "@/lib/name-tokens";
 import { cn } from "@/lib/utils";
 import type {
   PageCompany,
@@ -81,20 +86,38 @@ type SubsidiaryRow = {
   depth: number;
 };
 
+/** A row tokenized once for filtering: see `filterRows`. */
+type SearchableRow = {
+  row: SubsidiaryRow;
+  name: NameReadings;
+  jurisdiction: string;
+};
+
+function searchableRows(rows: SubsidiaryRow[]): SearchableRow[] {
+  return rows.map((row) => ({
+    row,
+    name: nameReadings(row.name),
+    jurisdiction: normalizeName(row.jurisdiction ?? ""),
+  }));
+}
+
 /**
- * Subsidiary rows matching `query` on name or jurisdiction. Diacritics are
- * folded on both sides, as the site search does: 751 subsidiary names carry
- * them, and a filter that made "Farmaceutica" miss "Farmacéutica" would be
- * strictly worse than the search rail it sits beside.
+ * Subsidiary rows matching `query`. Names match under site search's own rules
+ * (`nameMatcher`): every query word starts a word of the name, punctuation
+ * can't hide a match, "&" and "and" are interchangeable, plurals match their
+ * singular, accents are ignored. So when search says a company matched through
+ * one of its subsidiaries, typing the same query here finds that subsidiary
+ * (#100). Jurisdictions still match anywhere in the text, accents folded.
+ *
+ * Runs on every keystroke over up to a few thousand rows, so the rows come
+ * tokenized (`searchableRows`) and the query is read once.
  */
-function filterRows(rows: SubsidiaryRow[], query: string): SubsidiaryRow[] {
-  const needle = foldDiacritics(query).trim().toLowerCase();
-  if (!needle) return rows;
-  return rows.filter((row) =>
-    [row.name, row.jurisdiction ?? ""].some((field) =>
-      foldDiacritics(field).toLowerCase().includes(needle),
-    ),
-  );
+function filterRows(rows: SearchableRow[], query: string): SubsidiaryRow[] {
+  const needle = normalizeName(query).trim();
+  const matches = nameMatcher(query);
+  return rows
+    .filter((r) => r.jurisdiction.includes(needle) || matches(r.name))
+    .map((r) => r.row);
 }
 
 function SubsidiaryLines({ rows }: { rows: SubsidiaryRow[] }) {
@@ -226,6 +249,21 @@ export function CompanySubsidiariesSection({ company }: CompanySubsidiariesSecti
     [company.name, relationships],
   );
 
+  // The registrant heads the list but is not a subsidiary: it stays at the top
+  // whatever the filter says, and only the rows beneath it are searched.
+  const registrant = rows[0];
+  const filtering = query.trim() !== "";
+  // Tokenized on the first keystroke rather than on load, since most readers
+  // never filter.
+  const searchable = useMemo(
+    () => (filtering ? searchableRows(rows.slice(1)) : null),
+    [rows, filtering],
+  );
+  const filtered = useMemo(
+    () => (searchable ? filterRows(searchable, query) : rows.slice(1)),
+    [searchable, rows, query],
+  );
+
   if (relationships.length === 0) {
     return (
       <SectionCard
@@ -244,11 +282,6 @@ export function CompanySubsidiariesSection({ company }: CompanySubsidiariesSecti
     );
   }
 
-  // The registrant heads the list but is not a subsidiary: it stays at the top
-  // whatever the filter says, and only the rows beneath it are searched.
-  const [registrant, ...subsidiaries] = rows;
-  const filtered = filterRows(subsidiaries, query);
-  const filtering = query.trim() !== "";
 
   const totalPages = Math.max(
     1,

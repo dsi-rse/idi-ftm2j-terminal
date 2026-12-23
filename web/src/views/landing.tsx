@@ -2,15 +2,15 @@
 
 import { ChevronRightIcon } from "lucide-react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback } from "react";
 
 import { Article, StatisticGrid } from "@/blocks";
 import { HeroGlobe } from "@/components/hero-globe";
-import { SearchBar, type SearchBarHandle } from "@/components/search";
+import { SearchBar } from "@/components/search";
 import type { CorpusStats } from "@/domains/companies/dataset";
+import { useCompaniesStore } from "@/domains/companies/stores/companies";
 import { formatCountShort } from "@/lib/format-count";
-import { SEARCH_FOCUS_PARAM, SEARCH_FOCUS_VALUE } from "@/lib/search-focus";
 import { cn } from "@/lib/utils";
 import { StandardPageLayout } from "@/layouts";
 
@@ -36,29 +36,26 @@ function countTile(value: number | undefined, description: string) {
 }
 
 /**
- * Focuses the search bar when the URL asks for it (the navbar's search link
- * sends `/?focus=search`), then drops the parameter so a reload or a Back
- * press does not refocus. Reacts to the parameter rather than to mount, so the
- * link still works when it is followed from the landing page itself.
- *
- * Its own component so the `useSearchParams` read sits inside a Suspense
- * boundary and the rest of the statically rendered landing stays static.
+ * The popup's "See all": the companies index with the search rail showing the
+ * whole ranked list for the query and the cursor in its search box, no
+ * company open yet.
  */
-function FocusSearchOnRequest({ onRequest }: { onRequest: () => void }) {
+function useSeeAllInRail() {
   const router = useRouter();
-  const requested =
-    useSearchParams().get(SEARCH_FOCUS_PARAM) === SEARCH_FOCUS_VALUE;
-  useEffect(() => {
-    if (!requested) return;
-    onRequest();
-    router.replace("/", { scroll: false });
-  }, [requested, onRequest, router]);
-  return null;
+  return useCallback(
+    (query: string) => {
+      const store = useCompaniesStore.getState();
+      store.setSearchQuery(query);
+      store.setActiveTab("all");
+      store.setRailFocusRequested(true);
+      router.push("/companies");
+    },
+    [router],
+  );
 }
 
 function Header({ stats }: LandingProps) {
-  const searchBar = useRef<SearchBarHandle>(null);
-  const focusSearch = useCallback(() => searchBar.current?.focus(), []);
+  const seeAll = useSeeAllInRail();
   const tiles = [
     countTile(stats?.companies, "companies tracked"),
     countTile(stats?.subsidiaries, "subsidiaries disclosed"),
@@ -100,11 +97,8 @@ function Header({ stats }: LandingProps) {
           </Link>
         </div>
       </Article.Header>
-      <Suspense fallback={null}>
-        <FocusSearchOnRequest onRequest={focusSearch} />
-      </Suspense>
       <SearchBar
-        ref={searchBar}
+        onSeeAll={seeAll}
         placeholder={{
           // The magnifying-glass icon carries "search", so the short variant
           // spends its width on the fields instead: "Search by name,
