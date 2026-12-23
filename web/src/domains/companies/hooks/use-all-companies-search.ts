@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 
+import { PAGE_SIZE } from "@/domains/companies/browse-page";
 import {
   type CompanySearchMeta,
   useCompaniesStore,
@@ -12,7 +13,6 @@ import type { MatchSegment, SubsidiaryMatch } from "@/lib/match-subsidiaries";
 import { parseJsonList } from "@/lib/parse-json-list";
 import type { PagefindCompanyMeta } from "@/types/company-search";
 
-export const PAGE_SIZE = 10;
 const DEBOUNCE_MS = 200;
 /**
  * Alphabetical order, applied only to the empty query.
@@ -24,8 +24,8 @@ const DEBOUNCE_MS = 200;
  * `waste` would rank a company that merely owns something named "Waste" beside
  * the company actually called Waste Connections.
  *
- * With no query there is no relevance to preserve — the tab is browsing all
- * 2,000 companies — and alphabetical is the only order that makes sense.
+ * With no query there is no relevance to preserve — the tab is browsing every
+ * company — and alphabetical is the only order that makes sense.
  *
  * A general ordering scheme for the corpus is issue #39; this is scoped to the
  * query-present case.

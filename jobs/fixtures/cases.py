@@ -2000,8 +2000,8 @@ def debt_count_is_open_instruments_only() -> None:
     """`debtCount` counts the instruments a reader sees by default.
 
     Closed instruments ship but are hidden until the reader turns them on, so
-    the index count -- which orders `generateStaticParams` and sums into the
-    landing page's "debt instruments tracked" -- leaves them out. One open
+    the index count -- which sums into the landing page's "debt instruments
+    tracked" -- leaves them out. One open
     instrument and one repaid one must count as one.
     """
     repaid = "dim::fixture000000000000000002"
@@ -2039,6 +2039,8 @@ def debt_count_is_open_instruments_only() -> None:
     }, _statuses(debt)
     count = result.index_entry("5000000001")["debtCount"]
     assert count == 1, f"debtCount should count only the open instrument, got {count}"
+    closed = result.index_entry("5000000001")["closedDebtCount"]
+    assert closed == 1, f"closedDebtCount should count the repaid one, got {closed}"
 
 
 def debt_every_rendered_instrument_carries_a_date() -> None:
@@ -2225,6 +2227,127 @@ def shareholders_cusip_conflict_resolves_by_recency() -> None:
     assert conflict, f"expected a CUSIP-conflict WARNING, got {result.warnings()}"
 
 
+# ---------------------------------------------------------------------------
+# Section coverage -- which companies get a page
+# ---------------------------------------------------------------------------
+
+
+def coverage_logs_every_section_combination() -> None:
+    """The build logs a count for each mix of debt, subsidiaries, and
+    shareholders, and still writes every company.
+
+    The web build skips companies with no section when it picks pages, so the
+    dataset itself stays complete. Here 5000000001 has a subsidiary and its
+    companion has nothing, so one company gets a page and one does not.
+    """
+    result = run_build(
+        company_rows({}, COMPANION),
+        structure_rows({}),
+    )
+    assert len(result.records) == 2, f"expected both written, got {len(result.records)}"
+
+    info = result.messages(logging.INFO)
+    for line in (
+        "  subsidiaries: 1",
+        "  none (company info only): 1",
+        "  debt + subsidiaries + shareholders: 0",
+    ):
+        assert line in info, f"missing coverage line {line!r} in {info}"
+    summary = [m for m in info if "have at least one section" in m]
+    assert summary and summary[0].startswith("1 of 2 companies"), summary
+    _assert_index_agrees_on_pages(result)
+
+
+def _assert_coverage(result, lines: tuple[str, ...], summary_prefix: str) -> None:
+    """Asserts the coverage log has each of `lines` and a summary starting
+    with `summary_prefix`."""
+    info = result.messages(logging.INFO)
+    for line in lines:
+        assert line in info, f"missing coverage line {line!r} in {info}"
+    summary = [m for m in info if "have at least one section" in m]
+    assert summary and summary[0].startswith(summary_prefix), summary
+
+
+def _assert_index_agrees_on_pages(result) -> None:
+    """Asserts every company's index counts give the same page decision as its
+    full record.
+
+    The web build decides who gets a page from the index counts alone
+    (`hasPageContent` in `web/src/domains/companies/dataset.ts`), while the
+    coverage log decides from the full record (`section_presence`). If the two
+    ever disagree, the logged page count stops matching the site.
+    """
+    for record in result.records:
+        has_data = bool(
+            record["currentCommercialDebt"]
+            or record["currentCorporateRelationships"]
+            or record["currentShareholders"]
+        )
+        entry = result.index_entry(record["permId"])
+        counted = (
+            entry["debtCount"]
+            + entry["closedDebtCount"]
+            + entry["subsidiaryCount"]
+            + entry["shareholderCount"]
+        ) > 0
+        assert has_data == counted, (record["permId"], has_data, entry)
+
+
+def coverage_counts_closed_only_debt_as_debt() -> None:
+    """A company whose only debt is closed still has a debt section.
+
+    Closed instruments are hidden behind the debt section's toggle but still
+    shown, so they earn a page. Here 5000000001's one instrument matured in
+    2017 and the subsidiary belongs to the companion, so each company has
+    exactly one section and both get a page.
+    """
+    result = run_build(
+        company_rows({}, COMPANION),
+        structure_rows(COMPANION_STRUCTURE),
+        debt=cdt_rows({"maturity_date": "2017-06-30"}),
+        mentions=cdt_mention_rows({}),
+        items=cdt_item_rows({}),
+    )
+    entry = result.index_entry("5000000001")
+    assert entry["debtCount"] == 0, entry
+    assert entry["closedDebtCount"] == 1, entry
+    _assert_coverage(
+        result,
+        ("  debt: 1", "  subsidiaries: 1", "  none (company info only): 0"),
+        "2 of 2 companies",
+    )
+    _assert_index_agrees_on_pages(result)
+
+
+def coverage_counts_shareholders_alone() -> None:
+    """A company with shareholders and nothing else gets a page, counted under
+    shareholders.
+
+    5000000001 carries a cusip row so the default holding attaches to it; the
+    subsidiary belongs to the companion.
+    """
+    result = run_build(
+        company_rows(
+            {},
+            {
+                "identifier_type": "cusip",
+                "identifier": "000000000",
+                "standard_identifier": "ticker:FIX",
+            },
+            COMPANION,
+        ),
+        structure_rows(COMPANION_STRUCTURE),
+        shareholders=shareholder_rows({}),
+    )
+    assert result.index_entry("5000000001")["shareholderCount"] == 1
+    _assert_coverage(
+        result,
+        ("  shareholders: 1", "  subsidiaries: 1", "  none (company info only): 0"),
+        "2 of 2 companies",
+    )
+    _assert_index_agrees_on_pages(result)
+
+
 CASES = [
     smoke_single_cik,
     smoke_unmatched_cik_fails_the_build,
@@ -2309,4 +2432,7 @@ CASES = [
     shareholders_unresolved_cusip_is_dropped_not_failed,
     shareholders_cusip_conflict_resolves_by_recency,
     shareholders_sorted_by_market_value_descending,
+    coverage_logs_every_section_combination,
+    coverage_counts_closed_only_debt_as_debt,
+    coverage_counts_shareholders_alone,
 ]

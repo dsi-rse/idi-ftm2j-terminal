@@ -72,13 +72,22 @@ kept, that array is >1 GB — past Node's ~536 MB single-string cap — so the w
 reader could not load it. Instead `OUTPUT_DIR` gets:
 
 - `index.ndjson` — one light record per company (`permId`, `name`, `hqCountry`,
-  the registrant `ciks`, and the three content-depth counts), newline-delimited
-  so the reader parses it line by line without ever building one huge string.
-  Page selection reads only this: the web reader pins the CIKs in its
-  `priority-ciks.ts` allowlist, then fills the remaining page budget by rank.
+  and the content-depth counts `debtCount` (open
+  instruments), `closedDebtCount`, `subsidiaryCount` and `shareholderCount`),
+  newline-delimited so the reader parses it line by line without ever building
+  one huge string. Page selection reads only this. A company gets a page only
+  when it has at least one of debt (open or closed), subsidiaries, or
+  shareholders; the rest are still written but get no page.
 - `detail/<shard>/<permId>.json` — the full `Company` record, one file each,
   sharded by a two-character `permId` prefix. Each rendered page reads only its
   own file. `index_shard` here and `detailShard` in the web route must agree.
+
+Before writing, the build logs a "Section coverage" table: how many companies
+have each combination of debt, subsidiaries, and shareholders, down to "none
+(company info only)", and how many of them get a page. `section_presence` in
+`output.py` is the rule; `selectedIndex` in
+`web/src/domains/companies/dataset.ts` applies the same rule to the index
+counts.
 
 ## Fixtures
 

@@ -1,10 +1,13 @@
-import { BUILD_DATE } from "@/lib/format-build-date";
-
 type CitationParts = {
   /** The page being cited, e.g. a company name. Omitted for the whole site. */
   title?: string;
   /** The page's address. Omitted until there is one worth printing. */
   url?: string;
+  /**
+   * The formatted build date, from `useBuildDate`. Passed in rather than read
+   * here because it loads in the browser and may not have arrived yet.
+   */
+  buildDate?: string | null;
 };
 
 /**
@@ -24,12 +27,16 @@ function endWithPeriod(text: string): string {
  * static, so the build is when the data on the page was last refreshed. Without
  * a build date the clause is dropped rather than print a placeholder.
  */
-export function formatCitation({ title, url }: CitationParts = {}): string {
+export function formatCitation({
+  title,
+  url,
+  buildDate,
+}: CitationParts = {}): string {
   return [
     "Inclusive Development International.",
     title ? `“${endWithPeriod(title.trim())}”` : null,
     "FTM2J Terminal.",
-    BUILD_DATE ? `Data as of ${BUILD_DATE}.` : null,
+    buildDate ? `Data as of ${buildDate}.` : null,
     url ? `${url}.` : null,
   ]
     .filter(Boolean)

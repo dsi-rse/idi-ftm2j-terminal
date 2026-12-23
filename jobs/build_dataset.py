@@ -33,6 +33,7 @@ from debt import attach_commercial_debt
 from facts import attach_company_facts
 from output import (
     load_parquet,
+    log_section_coverage,
     read_snapshot_pointer,
     report_unresolved_rows,
     resolve_snapshot_tables,
@@ -227,6 +228,8 @@ def main(logger: logging.Logger) -> None:
             len(missing_sources),
             ", ".join(missing_sources[:10]),
         )
+
+    log_section_coverage(companies, logger)
 
     logger.info("Writing dataset to output directory.")
     write_dataset(companies, output_dir, logger)

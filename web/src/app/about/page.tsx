@@ -12,7 +12,7 @@ import {
   PERMID_URL,
   SHAREHOLDER_TRACKER_URL,
 } from "@/lib/external-links";
-import { formatCitation } from "@/lib/format-citation";
+import { SiteCitation } from "@/views/build-date";
 
 /**
  * Metadata for the "About" page.
@@ -329,9 +329,7 @@ export default function AboutPage() {
             {/* The site URL joins the citation once there is a production
                 domain. Without a build date the line drops the "Data as of"
                 clause rather than print a placeholder. */}
-            <Article.Body.Section.Citation>
-              {formatCitation()}
-            </Article.Body.Section.Citation>
+            <SiteCitation />
           </Article.Body.Section>
         </Article.Body>
       </Article>

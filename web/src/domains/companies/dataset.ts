@@ -1,9 +1,10 @@
 import fs from "fs";
 import path from "path";
+import { cache } from "react";
 
 import type { Company } from "@/types/domain";
 
-import { PRIORITY_CIKS } from "./priority-ciks";
+import { PAGE_SIZE } from "./browse-page";
 
 /**
  * Build-time access to the company dataset the static site is generated from.
@@ -11,50 +12,49 @@ import { PRIORITY_CIKS } from "./priority-ciks";
  * Server-only (`fs`): imported by the companies route at build time, never by a
  * client component. `build_dataset.py` writes `index.ndjson` (one light record
  * per company) plus one `detail/<shard>/<permId>.json` per company; this module
- * reads the index to pick and order the pages that get prerendered, then reads
- * only each rendered page's own detail file. Keeping every shareholding makes
+ * reads the index to pick the pages that get prerendered, then reads only each
+ * rendered page's own detail file. Keeping every shareholding makes
  * the full array exceed Node's ~536 MB single-string cap, so the dataset can no
  * longer be read as one string.
  */
 
-/**
- * How many company pages to prerender.
- *
- * The Workers Free plan caps the number of static asset files per Worker
- * *version*, and Next emits several files per page (`.html`, `.rsc`, and
- * per-segment prefetch payloads under `.segments/`), so the full dataset's
- * asset count exceeds that cap and Cloudflare refuses the deploy (API error
- * 10304). Prerendering a capped subset keeps the deploy under the limit.
- *
- * This is a billing constraint, not a data or product decision. Workers Paid
- * raises the limit enough to fit the whole dataset; at that point this
- * constant, `rankForDeploy`, and the slice in `selectedIndex` should all be
- * deleted rather than retuned. Until then `MAX_COMPANY_PAGES` overrides the
- * default without a code change, and the rejection message reports the exact
- * asset count, so the true ceiling is measurable rather than guessed.
- *
- * Within the cap, the companies in `priority-ciks.ts` are always kept and the
- * remaining budget is filled by `rankForDeploy`.
- */
-const MAX_COMPANY_PAGES = Number(process.env.MAX_COMPANY_PAGES ?? 2000);
-
 const DATA_DIR = process.env.INPUT_DATA_DIR;
 
 /**
- * The light per-company record in `index.ndjson`: identity, the registrant
- * CIKs `pinnedEntries` matches the allowlist against, and the content-depth
- * counts `rankForDeploy` sorts on. The heavy nested lists live in the detail
- * file and are never loaded to pick or order pages.
+ * The light per-company record in `index.ndjson`: identity and the
+ * content-depth counts that decide whether a company gets a page and feed the
+ * landing page's totals. The heavy nested lists live in the detail file and
+ * are never loaded to pick pages.
  */
 export type CompanyIndexEntry = {
   permId: string;
   name: string;
   hqCountry: string | null;
-  ciks: string[];
+  /** Open instruments only; closed ones are counted apart. */
   debtCount: number;
+  /**
+   * Closed instruments, shown behind the debt section's toggle. Absent from an
+   * index written before the field existed, so read it as 0 then.
+   */
+  closedDebtCount?: number;
   subsidiaryCount: number;
   shareholderCount: number;
 };
+
+/**
+ * Whether a company has anything to show beyond its company info: any debt
+ * (open or closed), subsidiaries, or shareholders. Only those companies get a
+ * page; the rest would render empty sections and only crowd search. Mirrors
+ * `section_presence` in `jobs/output.py`, which logs how many companies fall
+ * on each side, and the Methodology page states the rule.
+ */
+function hasPageContent(entry: CompanyIndexEntry): boolean {
+  return (
+    entry.debtCount + (entry.closedDebtCount ?? 0) > 0 ||
+    entry.subsidiaryCount > 0 ||
+    entry.shareholderCount > 0
+  );
+}
 
 /**
  * The detail-file subdirectory for a PermID. Mirrors `index_shard` in
@@ -62,102 +62,6 @@ export type CompanyIndexEntry = {
  */
 function detailShard(permId: string): string {
   return permId.length >= 2 ? permId.slice(0, 2) : "_";
-}
-
-const CONTENT_SECTIONS = [
-  "debtCount",
-  "subsidiaryCount",
-  "shareholderCount",
-] as const;
-
-/**
- * Orders companies so the cap keeps the pages worth reviewing, richest first.
- *
- * Taking the dataset's own first N would be simpler and is wrong: most companies
- * render empty sections, so an arbitrary slice could contain almost none of a
- * given section -- and a deploy showing none of them cannot be used to review
- * that section.
- *
- * Ranking by one section (debt, then subsidiaries) was also wrong once
- * shareholders landed: most companies have subsidiaries, so every company with
- * them outranked every shareholder-only one, and the largest holder lists --
- * Alphabet (no debt, no subsidiaries), Apple, Amazon -- fell past the cap
- * entirely.
- *
- * So rank each company by its *best* standing in any one section: the top
- * holder pages, the top subsidiary pages, and all debt pages interleave at the
- * front, and no section is washed out by a section that happens to be more
- * common. Total
- * content and then `permId` break ties, keeping the surviving set stable build
- * to build so a page does not silently 404 between deploys.
- */
-function rankForDeploy(entries: CompanyIndexEntry[]): CompanyIndexEntry[] {
-  const bestRank = new Map<string, number>();
-  for (const section of CONTENT_SECTIONS) {
-    const ranked = entries
-      .filter((e) => e[section] > 0)
-      .sort(
-        (a, b) => b[section] - a[section] || a.permId.localeCompare(b.permId),
-      );
-    ranked.forEach((entry, i) => {
-      if (i < (bestRank.get(entry.permId) ?? Infinity)) {
-        bestRank.set(entry.permId, i);
-      }
-    });
-  }
-  const total = (e: CompanyIndexEntry) =>
-    e.debtCount + e.subsidiaryCount + e.shareholderCount;
-  return [...entries].sort(
-    (a, b) =>
-      (bestRank.get(a.permId) ?? Infinity) -
-        (bestRank.get(b.permId) ?? Infinity) ||
-      total(b) - total(a) ||
-      a.permId.localeCompare(b.permId),
-  );
-}
-
-/**
- * The allowlisted companies, in allowlist order, deduplicated by PermID.
- *
- * A listed CIK is only as good as the dataset's CIK-to-PermID resolution:
- * foreign issuers in particular are often absent from the company-info
- * source. Those are reported rather than failed on, because the allowlist is
- * a review aid and a stale row in it must not block a deploy. An index written
- * before `ciks` existed cannot be matched at all, and that is reported too, so
- * a silently unpinned build is not mistaken for a resolution gap.
- */
-function pinnedEntries(entries: CompanyIndexEntry[]): CompanyIndexEntry[] {
-  if (entries.length > 0 && entries.every((e) => e.ciks === undefined)) {
-    console.warn(
-      "index.ndjson carries no `ciks`; rebuild the dataset to apply the " +
-        "priority allowlist. Falling back to rank alone.",
-    );
-    return [];
-  }
-  const byCik = new Map<string, CompanyIndexEntry>();
-  for (const entry of entries) {
-    for (const cik of entry.ciks ?? []) byCik.set(cik, entry);
-  }
-  const pinned: CompanyIndexEntry[] = [];
-  const seen = new Set<string>();
-  const unresolved: string[] = [];
-  for (const { company, cik } of PRIORITY_CIKS) {
-    const entry = byCik.get(cik);
-    if (!entry) {
-      unresolved.push(`${company} (${cik})`);
-      continue;
-    }
-    if (seen.has(entry.permId)) continue;
-    seen.add(entry.permId);
-    pinned.push(entry);
-  }
-  if (unresolved.length > 0) {
-    console.warn(
-      `${unresolved.length} of ${PRIORITY_CIKS.length} priority CIKs have no ` +
-        `company in the dataset and get no page:\n  ${unresolved.join("\n  ")}`,
-    );
-  }
-  return pinned;
 }
 
 /**
@@ -186,23 +90,28 @@ function readIndex(): CompanyIndexEntry[] {
 }
 
 /**
- * The index and the selected page set, read once per build worker.
+ * The index and the page set, read once per build worker.
  * `generateStaticParams` and every render share them.
  */
 let indexCache: CompanyIndexEntry[] | undefined;
-let selectedCache: CompanyIndexEntry[] | undefined;
-const detailCache = new Map<string, Company>();
+let pageableCache: CompanyIndexEntry[] | undefined;
 
 function loadIndex(): CompanyIndexEntry[] {
   indexCache ??= readIndex();
   return indexCache;
 }
 
+/** Every company with something to show (see `hasPageContent`). */
+function pageableIndex(): CompanyIndexEntry[] {
+  pageableCache ??= loadIndex().filter(hasPageContent);
+  return pageableCache;
+}
+
 /**
  * Corpus-wide counts for the landing page, summed from the index the build
- * already reads. "Companies" is every company in the dataset, not the capped
- * page set: the cap is a billing constraint (see `MAX_COMPANY_PAGES`), not a
- * statement about coverage. Subsidiaries are relationship rows (a subsidiary
+ * already reads. "Companies" is every company that gets a page (see
+ * `hasPageContent`); companies with company info only are left out.
+ * Subsidiaries are relationship rows (a subsidiary
  * of two parents is two relationships) and shareholdings are holding rows, not
  * distinct investors -- the same definitions the Overview cards count by.
  */
@@ -219,7 +128,7 @@ export type CorpusStats = {
  * placeholder rather than a fabricated number.
  */
 export function corpusStats(): CorpusStats | null {
-  const all = loadIndex();
+  const all = pageableIndex();
   if (all.length === 0) return null;
   const stats: CorpusStats = {
     companies: all.length,
@@ -236,52 +145,44 @@ export function corpusStats(): CorpusStats | null {
 }
 
 /**
- * The companies that get a prerendered page: the allowlist first, then the
- * best-ranked of the rest up to the cap.
+ * The companies that get a prerendered page: every company with something to
+ * show (see `hasPageContent`).
  */
 export function selectedIndex(): CompanyIndexEntry[] {
-  selectedCache ??= (() => {
-    const all = loadIndex();
-    if (all.length <= MAX_COMPANY_PAGES) return all;
-    const pinned = pinnedEntries(all);
-    if (pinned.length >= MAX_COMPANY_PAGES) {
-      console.warn(
-        `${pinned.length} priority companies meet or exceed the ` +
-          `${MAX_COMPANY_PAGES}-page cap; no ranked pages fit.`,
-      );
-      return pinned;
-    }
-    const pinnedIds = new Set(pinned.map((e) => e.permId));
-    const ranked = rankForDeploy(all.filter((e) => !pinnedIds.has(e.permId)));
-    return [...pinned, ...ranked.slice(0, MAX_COMPANY_PAGES - pinned.length)];
-  })();
-  return selectedCache;
+  return pageableIndex();
 }
 
 /**
- * A company's position in the search rail's browse order, or `null` if it has
- * no page. The rail's ALL tab with an empty query lists every prerendered
- * company sorted by Pagefind on the `companyName` sort key, and Pagefind sorts
- * strings by code point -- "A-Smart" before "A2A", uppercase before lowercase.
- * Plain `<` comparison on the same names reproduces that order, so the rail can
- * open on the page holding the current company without loading every result.
+ * The search rail's browse page (1-based) that holds a company, or `null` if
+ * it has no page. The rail's ALL tab with an empty query lists every
+ * prerendered company sorted by Pagefind on the `companyName` sort key, and
+ * Pagefind sorts strings by code point -- "A-Smart" before "A2A", uppercase
+ * before lowercase. Plain `<` comparison on the same names reproduces that
+ * order, so the rail can open on the page holding the current company without
+ * loading every result.
+ *
+ * The page number, not the company's position, is what goes into each
+ * prerendered page. A position shifts for every company after any one that is
+ * added, removed or renamed, so it would change nearly every page on a data
+ * refresh and defeat uploading only the pages that changed. A page number
+ * shifts only for the companies that cross a page boundary.
  */
 let rankCache: Map<string, number> | undefined;
-export function browseRank(permId: string): number | null {
+export function browsePage(permId: string): number | null {
   rankCache ??= new Map(
     [...selectedIndex()]
       .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
       .map((entry, i) => [entry.permId, i] as const),
   );
-  return rankCache.get(permId) ?? null;
+  const rank = rankCache.get(permId);
+  return rank == null ? null : Math.floor(rank / PAGE_SIZE) + 1;
 }
 
 /**
- * Reads one company's full record from its detail file, uncached: every call
+* Reads one company's full record from its detail file, uncached: every call
  * reads and parses the file again, and nothing is kept once the caller drops
  * the record. For code that walks many companies once, such as the bulk
- * export. `findCompany` would keep each record in memory for the life of the
- * process (941 MB of heap for the 2,000 richest).
+ * export.
  */
 export function readCompanyDetail(permId: string): Company | undefined {
   if (!DATA_DIR) return undefined;
@@ -305,15 +206,11 @@ export function readCompanyDetail(permId: string): Company | undefined {
 }
 
 /**
- * Reads one company's full record, cached for the life of the build worker so
- * `generateMetadata` and the page render share one read. Use
- * `readCompanyDetail` to walk many companies.
+ * Reads one company's full record for a page render.
+ *
+ * `cache` scopes the result to one render: `generateMetadata` and the page
+ * both call this, and they share one read. A module-level map would also
+ * dedupe them, but it would keep every company a build worker renders in
+ * memory until the build ends. Use `readCompanyDetail` to walk many companies.
  */
-export function findCompany(permId: string): Company | undefined {
-  if (!detailCache.has(permId)) {
-    const company = readCompanyDetail(permId);
-    if (!company) return undefined;
-    detailCache.set(permId, company);
-  }
-  return detailCache.get(permId);
-}
+export const findCompany = cache(readCompanyDetail);

@@ -17,7 +17,7 @@ import {
   CompanySearchDrawer,
 } from "@/domains/companies/blocks/search-drawer";
 import {
-  browseRank,
+  browsePage,
   findCompany,
   selectedIndex,
 } from "@/domains/companies/dataset";
@@ -190,7 +190,7 @@ const CompanyPage = async ({ params }: CompanyPageParams) => {
 
   return (
     <TerminalShell
-      sidebar={<CompanySearchDrawer activeRank={browseRank(company.permId)} />}
+      sidebar={<CompanySearchDrawer activePage={browsePage(company.permId)} />}
     >
       <RecentlyViewedTracker
         company={{

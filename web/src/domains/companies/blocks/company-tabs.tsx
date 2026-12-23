@@ -4,6 +4,7 @@ import { CheckIcon, CopyIcon } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { ActionButton } from "@/components/action-button";
+import { useBuildDate } from "@/hooks/use-build-date";
 import { SCROLL_PANE_ATTR } from "@/layouts";
 import { formatCitation } from "@/lib/format-citation";
 import { scrollToSection } from "@/lib/scroll-to-section";
@@ -216,6 +217,7 @@ const COPIED_MS = 2000;
  */
 function CiteButton({ companyName }: { companyName: string }) {
   const [copied, setCopied] = useState(false);
+  const buildDate = useBuildDate();
 
   useEffect(() => {
     if (!copied) return;
@@ -227,7 +229,7 @@ function CiteButton({ companyName }: { companyName: string }) {
     const url = `${window.location.origin}${window.location.pathname}`;
     try {
       await navigator.clipboard.writeText(
-        formatCitation({ title: companyName, url }),
+        formatCitation({ title: companyName, url, buildDate }),
       );
       setCopied(true);
     } catch {

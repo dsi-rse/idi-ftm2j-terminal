@@ -9,8 +9,10 @@ helper the parquet joins rely on.
 """
 
 # Standard library imports
+import itertools
 import json
 import logging
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -71,27 +73,83 @@ def index_shard(perm_id: str) -> str:
 def build_index_entry(company: dict) -> dict:
     """The light per-company record written to `index.ndjson`.
 
-    Carries only what page selection and search need without loading a
-    company's heavy nested lists: identity fields, every registrant CIK (the
-    web reader pins allowlisted CIKs to a page regardless of rank), and the
-    content-depth counts `generateStaticParams` sorts on. Reading the full
-    detail for all companies just to pick and order a subset is what did not
-    scale.
+    Carries only what page selection and the landing page's totals need
+    without loading a company's heavy nested lists: identity fields and the
+    content-depth counts. Reading the full detail for every company just to
+    decide which ones get a page is what did not scale.
     """
     return {
         "permId": company["permId"],
         "name": company["name"],
         "hqCountry": company["hqCountry"],
-        "ciks": [registrant["cik"] for registrant in company["registrants"]],
         # Open instruments only. Closed ones ship but are hidden by default,
         # so the count matches what a reader first sees, the Overview stat,
         # and the landing page's "debt instruments tracked".
         "debtCount": sum(
             not instrument["closed"] for instrument in company["currentCommercialDebt"]
         ),
+        # Closed instruments are kept out of `debtCount` but still shown, behind
+        # the debt section's toggle, so a company whose only debt is closed
+        # still has data on its page. The web reader adds this in when it
+        # decides which companies get a page.
+        "closedDebtCount": sum(
+            instrument["closed"] for instrument in company["currentCommercialDebt"]
+        ),
         "subsidiaryCount": len(company["currentCorporateRelationships"]),
         "shareholderCount": len(company["currentShareholders"]),
     }
+
+
+SECTION_NAMES = ("debt", "subsidiaries", "shareholders")
+
+
+def section_presence(company: dict) -> tuple[bool, bool, bool]:
+    """Whether a company has any debt (open or closed), subsidiaries, and
+    shareholders, in `SECTION_NAMES` order.
+
+    A company gets a page only when at least one is true: the web reader
+    (`selectedIndex` in `web/src/domains/companies/dataset.ts`) applies the
+    same rule to the index counts, and the Methodology page states it.
+    """
+    return (
+        bool(company["currentCommercialDebt"]),
+        bool(company["currentCorporateRelationships"]),
+        bool(company["currentShareholders"]),
+    )
+
+
+def log_section_coverage(companies: list[dict], logger: logging.Logger) -> None:
+    """Logs how many companies have each combination of debt, subsidiaries,
+    and shareholders, including none.
+
+    Every company is still written; the web build is what skips the ones with
+    no section. The counts say how many pages the site will have and what they
+    hold, e.g. how many show shareholders alone, without opening the output.
+    """
+    counts = Counter(section_presence(company) for company in companies)
+    logger.info(
+        "Section coverage across %d companies (debt counts open and closed "
+        "instruments):",
+        len(companies),
+    )
+    # All three sections first, then pairs, then one, then none.
+    combos = sorted(
+        itertools.product((True, False), repeat=len(SECTION_NAMES)),
+        key=lambda combo: -sum(combo),
+    )
+    for combo in combos:
+        label = " + ".join(
+            name for name, present in zip(SECTION_NAMES, combo) if present
+        )
+        logger.info("  %s: %d", label or "none (company info only)", counts[combo])
+    no_section = counts[(False,) * len(SECTION_NAMES)]
+    logger.info(
+        "%d of %d companies have at least one section and get a page; %d have "
+        "company info only and get none.",
+        len(companies) - no_section,
+        len(companies),
+        no_section,
+    )
 
 
 def write_dataset(
